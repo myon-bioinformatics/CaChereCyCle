@@ -9,7 +9,7 @@
                 earlier that are no longer wanted (files it did not write are never touched).
 
 Python: put / get / entry / ls / drop / derive / resize / ico / sync, callable by name (Node: py_launch.cjs ``call()``).
-CLI:    python cacherecycle.py {put,get,ls,drop,sync} ...    Standard library only, Python 3.12+.
+CLI:    python cacherecycle.py {put,get,ls,drop,sync} ...    Standard library only, Python 3.11+.
 """
 from __future__ import annotations
 
