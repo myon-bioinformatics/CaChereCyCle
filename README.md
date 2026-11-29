@@ -77,7 +77,7 @@ call("cacherecycle.py", "sync", { args: [["OnTautoLogy.icon"]], kwargs: { cache:
 - 📏 GIF デモなど大きいものはファイルのまま（README が data URI の画像を表示しないため）
 - 🌐 公開リポジトリなので、公開してよい資産だけを置く
 
-Python 3.15+ · 🧪 `python -S -m unittest discover -s tests`
+Python 3.12+（実装とテストは最新の 3.x、いまは 3.15。3.12 は SHA 照合で確認済み）· 🧪 `python -S -m unittest discover -s tests`
 
 [Formal ownership checks](docs/formal-verification.md) prove which old manifest
 names the deletion phase may remove, and why repeating a successful request
