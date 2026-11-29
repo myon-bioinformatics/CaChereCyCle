@@ -9,7 +9,7 @@
                 earlier that are no longer wanted (files it did not write are never touched).
 
 Python: put / get / entry / ls / drop / derive / resize / ico / sync, callable by name (Node: py_launch.cjs ``call()``).
-CLI:    python cacherecycle.py {put,get,ls,drop,sync} ...    Standard library only, Python 3.11+.
+CLI:    python cacherecycle.py {put,get,ls,drop,sync} ...    Standard library only, Python 3.15+.
 """
 from __future__ import annotations
 
@@ -75,10 +75,11 @@ def _save(store: str | os.PathLike[str], rows: dict[str, dict[str, str]]) -> Non
     path = Path(store)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = "".join(json.dumps(rows[key], ensure_ascii=False, separators=(",", ":")) + "\n" for key in sorted(rows, key=str.casefold))
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
-    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=path.parent, prefix=path.name,
+                                     suffix=".tmp", delete_on_close=False) as handle:  # gone on exit unless moved into place
         handle.write(text)
-    os.replace(tmp, path)
+        handle.close()
+        os.replace(handle.name, path)
 
 
 def _row(rows: dict[str, dict[str, str]], id: str) -> dict[str, str]:
