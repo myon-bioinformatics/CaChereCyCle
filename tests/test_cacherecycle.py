@@ -12,7 +12,9 @@ import sys
 import tempfile
 import unittest
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -313,6 +315,43 @@ class GuideRunTests(unittest.TestCase):
                     done = subprocess.run([sys.executable, "-S", "cacherecycle.py", *argv], cwd=here, capture_output=True, env=env)
                     printed = (done.stdout + done.stderr).decode("utf-8").replace("\\", "/").strip().splitlines()
                     self.assertEqual(printed, expected)
+
+
+class TemporaryCacheTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.parent = self.dir / "experiments"
+        self.parent.mkdir()
+        for name in ("first", "second"):
+            ccr.put(self.file(name, name.encode()), name, store=self.store)
+
+    def test_parallel_experiments_can_use_the_same_output_name(self):
+        ready = Barrier(2)
+
+        def read_asset(name):
+            with ccr.temporary_cache([f"input.bin={name}"], store=self.store, parent=self.parent) as cache:
+                ready.wait(timeout=10)
+                self.assertEqual(cache.parent, self.parent.resolve())
+                self.assertEqual((cache / "input.bin").read_bytes(), name.encode())
+                return cache
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            first, second = workers.map(read_asset, ("first", "second"))
+        self.assertNotEqual(first, second)
+        self.assertEqual(list(self.parent.iterdir()), [])
+
+    def test_partial_sync_failure_removes_directory(self):
+        with self.assertRaises(KeyError):
+            with ccr.temporary_cache(["first", "unknown"], store=self.store, parent=self.parent):
+                self.fail("partial cache was exposed")
+        self.assertEqual(list(self.parent.iterdir()), [])
+
+    def test_caller_exception_removes_directory(self):
+        with self.assertRaisesRegex(RuntimeError, "consumer failed"):
+            with ccr.temporary_cache(["first"], store=self.store, parent=self.parent) as cache:
+                self.assertTrue(cache.is_dir())
+                raise RuntimeError("consumer failed")
+        self.assertFalse(cache.exists())
 
 
 class InterfaceTests(Base):

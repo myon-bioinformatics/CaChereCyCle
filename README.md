@@ -55,6 +55,16 @@ CCCC.derive("OnTautoLogy.icon@16,32,48")      # 📐 .ico の bytes（resize / i
 CCCC.sync(["OnTautoLogy.icon", "icon-192.png=OnTautoLogy.icon@192"], cache="_site/brand")  # ⚡ {"written", "kept", "removed"}
 ```
 
+並列の実験で異なる資産を展開するときは、実験ごとに一時キャッシュを作れます。
+同じ入力を読む子プロセスにはこのパスを渡し、すべての読み取りが終わるまで `with` 内で待ちます。
+ブロックを抜けると、例外時も一時ディレクトリごと片付きます。
+
+```python
+with CCCC.temporary_cache(["favicon.ico=xprobe.favicon@16,32,48"]) as cache:
+    icon_path = cache / "favicon.ico"
+    # このブロック内で icon_path を使う
+```
+
 ```js
 // 🟩 Node: 親リポジトリの py_launch.cjs で関数名を指定して呼ぶ（__main__ を通らない）
 const { call } = require("./vendor/py_launch.cjs");
