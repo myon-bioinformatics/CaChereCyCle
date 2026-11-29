@@ -1,16 +1,17 @@
 {
   "schema": "btk-evidence-gif/2",
   "gif": "browser.gif",
-  "bytes": 436098,
-  "sha256": "85c8752bcd404fadcb4560db8933d84821f4373695a2333f482a03b7ff6ca7d2",
-  "frames": 16,
+  "bytes": 473603,
+  "sha256": "ad54cfbe90f76ad9fbe1034f57e039f5e1af0b0dfa5567973680cdb21de0ea99",
+  "frames": 17,
   "canvas": "720x512",
-  "browser": "chromium 153.0.8010.12",
+  "browser": "chromium 158.0.8127.36",
   "executable": {
-    "source": "given",
-    "path": "/usr/bin/google-chrome"
+    "source": "revision",
+    "path": "/tmp/pwb/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell",
+    "revision": 1248
   },
-  "recorded": "2026-11-25",
+  "recorded": "2026-11-29",
   "commit": null,
   "stills": {
     "dir": null,
@@ -18,22 +19,22 @@
   },
   "encoder": {
     "module": "PySaiyanWeBoo gif.js",
-    "web_ui": "bbe5c0b0087f40ff3fffd53bec5111c2ba2d747d",
-    "bytes": 436098,
-    "frames": 16,
+    "web_ui": "d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f",
+    "bytes": 473603,
+    "frames": 17,
     "colors": 255,
     "thin": 0,
     "attempts": 1,
-    "stored": 16,
+    "stored": 17,
     "merged": 0,
-    "buckets": 7232,
+    "buckets": 7613,
     "overBudget": false,
-    "encodeMs": 240,
-    "images": 16,
+    "encodeMs": 295,
+    "images": 17,
     "reused": 0,
     "patches": 0,
     "synthesized": 0,
-    "capture_s": 14.6
+    "capture_s": 10.2
   },
   "limits": {
     "colors": 255,
@@ -42,13 +43,13 @@
     "last_hold_ms": 2000
   },
   "transfer": {
-    "screenshots": 16,
-    "png_bytes": 1908739,
+    "screenshots": 17,
+    "png_bytes": 2257064,
     "identical": 0,
     "patches": 0,
     "calls": 6,
-    "sent_bytes": 2545012,
-    "gif_bytes": 436098
+    "sent_bytes": 3009448,
+    "gif_bytes": 473603
   },
   "mapped": [],
   "summary": {
@@ -68,7 +69,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1d697e7f157bc75c11a6d2711475a31fc421179c"
+      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
     },
     {
       "label": "📥 put · 📋 ls · 📤 get（そのままの出力）",
@@ -82,7 +83,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1d697e7f157bc75c11a6d2711475a31fc421179c"
+      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
     },
     {
       "label": "⚡ sync（✍️ 書く → ✅ そのまま → 🧹 片付け）",
@@ -96,7 +97,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1d697e7f157bc75c11a6d2711475a31fc421179c"
+      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
     },
     {
       "label": "📐 サイズ展開（保管庫から展開した実物）",
@@ -110,20 +111,21 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1d697e7f157bc75c11a6d2711475a31fc421179c"
+      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
     },
     {
       "label": "📚 機能全一覧（コードから自動生成）",
       "url": "/index.html",
       "viewport": "1280x800",
       "steps": [
-        "click label[for='ui-tabs-guide-2']"
+        "click label[for='ui-tabs-guide-1']",
+        "🔲 section.ui-panel:has(> h2:has-text('コマンド'))"
       ],
       "status": "pass",
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1d697e7f157bc75c11a6d2711475a31fc421179c"
+      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
     },
     {
       "label": "📱 利用ガイド（スマホ幅）",
@@ -136,7 +138,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1d697e7f157bc75c11a6d2711475a31fc421179c"
+      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
     }
   ],
   "plan": [
@@ -210,7 +212,14 @@
       "viewport": "1280x800",
       "steps": [
         {
-          "click": "label[for='ui-tabs-guide-2']"
+          "click": "label[for='ui-tabs-guide-1']"
+        },
+        {
+          "frame": {
+            "selector": "section.ui-panel:has(> h2:has-text('コマンド'))",
+            "shape": "rect",
+            "color": "#a855f7"
+          }
         }
       ]
     },
