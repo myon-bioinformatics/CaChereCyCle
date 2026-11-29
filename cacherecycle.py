@@ -27,10 +27,11 @@ import struct
 import sys
 import tempfile
 import zlib
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Iterator
 
-__all__ = ["put", "get", "entry", "ls", "drop", "derive", "resize", "ico", "sync", "main"]
+__all__ = ["put", "get", "entry", "ls", "drop", "derive", "resize", "ico", "sync", "temporary_cache", "main"]
 __version__ = "0.2.0"
 
 STORE = Path(__file__).with_name("store.jsonl")
@@ -382,6 +383,16 @@ def sync(items: Iterable[str], *, store: str | os.PathLike[str] = STORE,
             report["removed"].append(old.as_posix())
     _write_cache(index_path, (json.dumps(index, indent=1, sort_keys=True) + "\n").encode("utf-8"))
     return report
+
+
+@contextmanager
+def temporary_cache(items: Iterable[str], *, store: str | os.PathLike[str] = STORE,
+                    parent: str | os.PathLike[str] | None = None) -> Iterator[Path]:
+    """Sync items into a fresh directory and remove it when the caller exits."""
+    with tempfile.TemporaryDirectory(prefix="cacherecycle-", dir=parent) as directory:
+        cache = Path(directory).resolve()
+        sync(items, store=store, cache=cache)
+        yield cache
 
 
 def _line(meta: dict[str, object], icon: str) -> str:
