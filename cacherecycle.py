@@ -335,6 +335,11 @@ def _write_cache(target: Path, data: bytes) -> None:
         raise
 
 
+def _sha256_file(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def sync(items: Iterable[str], *, store: str | os.PathLike[str] = STORE,
          cache: str | os.PathLike[str] = CACHE) -> dict[str, list[str]]:
     """⚡ Make ``cache`` hold the wanted items: ``ID`` / ``ID@…`` (named after the spec) or ``NAME=ID@…``.
@@ -362,7 +367,7 @@ def sync(items: Iterable[str], *, store: str | os.PathLike[str] = STORE,
         target = folder / name
         old = before.get(name)
         if (target.is_file() and isinstance(old, dict) and old.get("from") == spec and old.get("source") == source
-                and old.get("sha256") == hashlib.sha256(target.read_bytes()).hexdigest()):
+                and old.get("sha256") == _sha256_file(target)):
             index[name] = old
             report["kept"].append(target.as_posix())
             continue
