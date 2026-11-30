@@ -21,4 +21,4 @@ jobs:
         uses: myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@3436156b038bbd611d3f21332a7273b470968e87
         with:
           case: >-
-            {"script":"cacherecycle.py","args":["ls","Aoi.","--mime","image/png"]}
+            {"script":"ci/compare_cache_round_trip.py","args":["{output}"],"output_tree":true}
