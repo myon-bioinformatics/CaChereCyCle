@@ -1,5 +1,5 @@
 {
-  "schema": "web-ui-page/1",
+  "schema": "pswb-page/1",
   "title": "♻️ CaChereCyCle 利用ガイド",
   "theme": "modern",
   "description": "小さな資産（アイコン・ファビコン・図）を Base64 として 1 か所の JSONL（store.jsonl）に保管し、一次ファイルは片付け、使う分だけ手元のキャッシュへサイズ展開して戻す標準ライブラリ製ツール。",
