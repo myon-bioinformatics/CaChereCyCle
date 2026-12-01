@@ -23,7 +23,7 @@ One JSONL store for small assets (icons, favicons, diagrams) kept as Base64 — 
 | 🏷 参照 | 各リポジトリの既存 JSON | id だけ（例 `"assets": ["OnTautoLogy.favicon"]`） | 恒久 |
 | ⚡ 手元 | `.cache/assets/`（gitignore） | `sync` が書く `<id><ext>` | いつ消してもよい |
 
-📊 絵だけでなく、作り直しに時間のかかる結果（JSON）も同じ形で置ける。例: `mcp-toolcall-lab.route-judgments` は、TalkCompress の判定モデルが質問 40 問を道具の種類ごとに判定した確率。使う側は `CCCC.get(id)` で読むだけで、モデルは要らない。
+📊 絵だけでなく、作り直しに時間のかかる結果（JSON）も同じ形で置ける。例: `mcp-toolcall-lab.route-judgments` は、TalkCompress の判定モデルが質問 40 問を道具の種類ごとに判定した確率。使う側は `CCCC.get(id)` で読むだけで、モデルは要らない。 `Err-o-RoadRunner.error-guide` は、失敗の型のナレッジグラフ（🎯 手がかり・やること・確かめ方）と、横断 CI の失敗コーパスの実例、言葉で引く索引（`error-guide/1`）。
 
 ```sh
 # 📥 入れる（同じ中身なら何もしない。既定の上限 1 MiB、--max-bytes 0 で解除）
