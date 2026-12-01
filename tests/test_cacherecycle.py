@@ -353,6 +353,24 @@ class TemporaryCacheTests(Base):
                 raise RuntimeError("consumer failed")
         self.assertFalse(cache.exists())
 
+    @unittest.skipUnless(os.name == "posix", "requires POSIX file permissions")
+    def test_removes_inaccessible_child_directory(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can read directories with no permissions")
+        restricted = None
+        try:
+            with ccr.temporary_cache(["first"], store=self.store, parent=self.parent) as cache:
+                restricted = cache / "private"
+                restricted.mkdir()
+                (restricted / "nested.txt").write_bytes(b"temporary")
+                restricted.chmod(0)
+                with self.assertRaises(PermissionError):
+                    list(restricted.iterdir())
+        finally:
+            if restricted is not None and restricted.exists():
+                restricted.chmod(0o700)
+        self.assertEqual(list(self.parent.iterdir()), [])
+
 
 class InterfaceTests(Base):
     def test_every_result_is_json_ready_for_node_callers(self):
