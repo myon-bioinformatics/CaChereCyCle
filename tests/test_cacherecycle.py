@@ -407,5 +407,77 @@ class InterfaceTests(Base):
         self.assertIn("🫙", done.stdout)
 
 
+class SpellTests(Base):
+    # 📜 PySaiyanWeBoo's spell_text gives these (its page saves): the same bytes and kinds must give the same spell here
+    PSWB = {(b"", 64): "ぼぼび", (b"", 128): "ZZK", (b"", 4096): "昊拆", (b"\0", 64): "づみああ", (b"\0", 128): "あづべけ",
+            (b"\0", 4096): "そ蒲追", (b"Hello, spell!", 64): "ぶげせけは ぬざがふじごむ へぢいよふ\nきごめ",
+            (b"Hello, spell!", 128): "ゆはぎクレ びヒむでミすノ レごイQT\nヨ", (b"Hello, spell!", 4096): "笹叔践愴完 検枢偬竿爽追",
+            (bytes(range(0, 256, 7)), 4096): "あ荘俺亊去 央糠酔周慾蹟R 脹順蝿殆冒\n摧憐獅哈瓶 嶽恟擂休追"}
+
+    def test_the_three_kinds_write_what_pysaiyanweboo_writes_and_read_back(self):
+        for (data, kinds), text in self.PSWB.items():
+            self.assertEqual(ccr.spell(data, kinds), text)
+            self.assertEqual(ccr.unspell(text, kinds), data)
+        hiragana, kana, kanji = (ccr.spell_alphabet(k) for k in (64, 128, 4096))
+        self.assertTrue(kanji.startswith(kana) and kana.startswith(hiragana) and len(set(kanji)) == 4096)
+        self.assertTrue(all("ぁ" <= c <= "ゖ" for c in hiragana) and kana.endswith("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+
+    def test_any_alphabet_of_a_power_of_two_round_trips_any_bytes(self):
+        kanji = ccr.spell_alphabet(4096)
+        alphabets = ["01", "ACGT", "🐉🍠🧬💎🌊🔥⭐🍀", kanji[:256], "".join(map(chr, range(0x4E00, 0x4E00 + 8192)))]   # 8192: 13 bits
+        for alphabet in alphabets:
+            for data in (b"", b"\0", b"\0\0\0", os.urandom(1), os.urandom(97), os.urandom(4099)):
+                text = ccr.spell(data, alphabet)
+                self.assertTrue(set(text) <= set(alphabet) | {" ", "\n"}, alphabet[:4])
+                self.assertEqual(ccr.unspell(text, alphabet), data)
+                self.assertEqual(ccr.unspell(ccr.spell(data, alphabet, wrap=False), alphabet), data)
+        self.assertEqual(len(ccr.spell(bytes(12), 4096, wrap=False)), 10)      # 🔤 12 bytes: 10 kanji, base64 needs 16
+
+    def test_a_wrong_character_a_swap_a_cut_or_another_alphabet_is_caught(self):
+        for kinds in (64, 128):
+            text = ccr.spell(b"one ring", kinds, wrap=False)
+            chars = ccr.spell_alphabet(kinds)
+            for i in range(len(text)):
+                wrong = text[:i] + chars[(chars.index(text[i]) + 1) % kinds] + text[i + 1:]
+                with self.assertRaisesRegex(ValueError, "じゅもんが ちがいます"):
+                    ccr.unspell(wrong, kinds)
+                if i + 1 < len(text) and text[i] != text[i + 1]:
+                    with self.assertRaises(ValueError):
+                        ccr.unspell(text[:i] + text[i + 1] + text[i] + text[i + 2:], kinds)
+            with self.assertRaises(ValueError):
+                ccr.unspell(text[:-1], kinds)
+        with self.assertRaises(ValueError):
+            ccr.unspell(ccr.spell(b"one ring", 128), ccr.spell_alphabet(128)[::-1])   # 🔀 another order: another alphabet
+        with self.assertRaises(ValueError):
+            ccr.unspell("ぼぼ💎", 64)
+
+    def test_spaces_never_count_and_the_spell_of_64_reads_katakana_as_hiragana(self):
+        text = ccr.spell(b"Hello, spell!", 64)
+        self.assertEqual([len(part) for part in text.splitlines()[0].split(" ")], [5, 7, 5])
+        typed = "".join(chr(ord(c) + 96) if "ぁ" <= c <= "ゖ" else c for c in text).replace("\n", "\u3000 \t")
+        self.assertEqual(ccr.unspell(typed, 64), b"Hello, spell!")
+
+    def test_an_alphabet_is_a_power_of_two_of_distinct_plain_characters(self):
+        for alphabet, says in [("abc", "power of two"), ("a" * 4, "twice"), ("ab c", "a space"),
+                               ("ab\u0301c", "a mark"), ("ab\ufe0fc", "a mark"), ("ab\u212bc", "NFC"), ("ab\x07c", "a control"),
+                               (ccr.spell_alphabet(4096) * 32, "power of two"), (7, "64, 128 or 4096")]:
+            with self.assertRaisesRegex(ValueError, says):
+                ccr.spell(b"x", alphabet)
+
+    def test_the_cli_spells_a_file_or_an_asset_and_unspells_it(self):
+        ccr.put(self.file("icon.png"), "Demo.icon", store=self.store)
+        code, out, _ = self.cli("spell", "--spec", "Demo.icon", "--kinds", "4096")
+        self.assertEqual((code, out), (0, ccr.spell(PNG, 4096) + "\n"))
+        spelled = self.file("icon.spell", out.encode())
+        code, out, _ = self.cli("unspell", str(spelled), "--kinds", "4096", "--out", str(self.dir / "back.png"))
+        self.assertEqual((code, (self.dir / "back.png").read_bytes()), (0, PNG))
+        code, out, _ = self.cli("spell", "--file", str(self.file("a.json", b'{"a":1}')), "--alphabet", "ACGT", "--one-line")
+        self.assertEqual((code, ccr.unspell(out, "ACGT")), (0, b'{"a":1}'))
+        self.assertNotIn(" ", out.strip())
+        code, _, err = self.cli("unspell", str(self.file("bad.spell", "ぼぼ".encode())), "--out", "-")
+        self.assertEqual(code, 1)
+        self.assertIn("じゅもんが ちがいます", err)
+
+
 if __name__ == "__main__":
     unittest.main()
