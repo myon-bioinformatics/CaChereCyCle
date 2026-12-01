@@ -11,6 +11,28 @@
 One JSONL store for small assets (icons, favicons, diagrams) kept as Base64 — standard library only.
 小さな資産を Base64 で 1 か所に集約し、一次ファイルは入れたら片付け、使う分だけ手元に戻す。
 
+## 📜 ふっかつのじゅもん（文字で持ち運ぶ）
+
+ファイルや資産のバイト列を、選んだ文字だけの文字列（じゅもん）にして、メモ・チャット・JSON の文字列欄に貼れるようにする。
+`spell` / `unspell` / `spell_alphabet`（Python・Node の `py_launch.cjs` から名前で呼べる）。
+
+| 🔤 文字 | 1 文字 | 12 B の長さ | 向き |
+| --- | --- | --- | --- |
+| `64` ひらがな | 6 bit | 19 文字 | 書き写して打ち直す（カタカナで打っても読める） |
+| `128` ＋ を ん・カタカナ・A–Z | 7 bit | 17 文字 | 読み間違えにくい |
+| `4096` ＋ JIS 漢字 | 12 bit | 10 文字 | 貼る（Base64 の半分の文字数） |
+| 自前の文字（2 の累乗個、2〜65536） | log₂ 個 | — | `ACGT`、絵文字、`spell_alphabet(…)` をつないだ・削ったもの |
+
+```sh
+python cacherecycle.py spell --file deck.pptx --kinds 4096 > deck.spell      # 📜 ファイル → じゅもん（5 7 5 の行）
+python cacherecycle.py spell --spec OnTautoLogy.favicon --alphabet ACGT --one-line
+python cacherecycle.py unspell deck.spell --kinds 4096 --out deck.pptx       # 📜 じゅもん → ファイル
+```
+
+- 🧾 CRC-16 で確かめる: 64・128 では 1 文字違い・隣どうしの入れ替えは必ず弾き、それ以外の変化は 65,536 回に 1 回すり抜ける。
+- 🤝 64・128・4096 は PySaiyanWeBoo のページの保存（`spell_text`・records.js）と同じ文字・同じ並び: 同じバイトなら同じじゅもん。
+- ⚠️ 圧縮ではない（縮むなら先に deflate）。暗号でも署名でもない。文字数は減っても UTF-8 のバイト数は増える（かな・漢字は 1 文字 3 B）。
+
 ## 🖼 アイコン・ファビコンの概念図
 
 <p align="center">

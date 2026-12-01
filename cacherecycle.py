@@ -7,14 +7,19 @@
                 ``ID@16,32,48`` (one .ico holding those sizes).
 ⚡ sync(items)  writes ``ID`` / ``ID@…`` or ``NAME=ID@…`` into a git-ignored cache and removes the files it wrote
                 earlier that are no longer wanted (files it did not write are never touched).
+📜 spell(data)  bytes as text in a chosen alphabet (ふっかつのじゅもん: 64 hiragana, 128 kana + A–Z, 4096 with kanji, or your
+                own) with a check; unspell(text) reads it back. To paste a file or an asset where only text goes.
 
-Python: put / get / entry / ls / drop / derive / resize / ico / sync, callable by name (Node: py_launch.cjs ``call()``).
-CLI:    python cacherecycle.py {put,get,ls,drop,sync} ...    Standard library only, Python 3.12+ (built and tested on the newest 3.x).
+Python: put / get / entry / ls / drop / derive / resize / ico / sync / spell / unspell / spell_alphabet, callable by name
+        (Node: py_launch.cjs ``call()``).
+CLI:    python cacherecycle.py {put,get,ls,drop,sync,spell,unspell} ...    Standard library only, Python 3.12+ (built and tested on
+        the newest 3.x).
 """
 from __future__ import annotations
 
 import argparse
 import base64
+import binascii
 import difflib
 import hashlib
 import json
@@ -26,12 +31,14 @@ import stat
 import struct
 import sys
 import tempfile
+import unicodedata
 import zlib
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterable, Iterator
 
-__all__ = ["put", "get", "entry", "ls", "drop", "derive", "resize", "ico", "sync", "temporary_cache", "main"]
+__all__ = ["put", "get", "entry", "ls", "drop", "derive", "resize", "ico", "sync", "temporary_cache", "spell", "unspell",
+           "spell_alphabet", "main"]
 __version__ = "0.2.0"
 
 STORE = Path(__file__).with_name("store.jsonl")
@@ -43,6 +50,9 @@ _MIME = mimetypes.MimeTypes()  # a fresh table: the same answer on every OS (no 
 if _MIME.guess_type("a.md")[0] != "text/markdown":
     _MIME.add_type("text/markdown", ".md")
 _PNG = b"\x89PNG\r\n\x1a\n"
+# 📜 PySaiyanWeBoo records.js's KANA: 64 hiragana, then を ん, the katakana no hiragana looks like, and A–Z
+_KANA = ("あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわがぎぐげござじずぜぞだぢづでどばびぶべぼ"
+         "をんアイエオクケコサシスソタチツテトナニヌネノハヒフホマミムメユヨラルレロワABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
 
 def _ext(mime: str) -> str:
@@ -396,12 +406,71 @@ def temporary_cache(items: Iterable[str], *, store: str | os.PathLike[str] = STO
         yield cache
 
 
+def spell_alphabet(kinds: int = 64) -> str:
+    """📜 The characters of a spell of ``kinds``, each kind holding the one before: 64 (hiragana: to write down and type back),
+    128 (with を ん, the katakana no hiragana looks like and A–Z) or 4096 (with the first 3968 JIS X 0208 kanji in their EUC-JP
+    order: in every Japanese font, and no table to carry). PySaiyanWeBoo's page saves use the same three. Join or cut them (and
+    other characters) for an alphabet of your own."""
+    if kinds in (64, 128):
+        return _KANA[:kinds]
+    if kinds != 4096:
+        raise ValueError("kinds is 64, 128 or 4096")
+    kanji = "".join(bytes((160 + row, 160 + cell)).decode("euc_jp", "ignore") for row in range(16, 85) for cell in range(1, 95))
+    return _KANA + kanji[:3968]
+
+
+def _alphabet(alphabet: int | str) -> str:
+    chars = spell_alphabet(alphabet) if isinstance(alphabet, int) else alphabet
+    if not isinstance(chars, str) or not 2 <= len(chars) <= 1 << 16 or len(chars) & (len(chars) - 1):
+        raise ValueError("an alphabet is 2, 4, 8 … 65536 characters (a power of two: each one is that many bits)")
+    if len(set(chars)) != len(chars):
+        raise ValueError(f"an alphabet has each character once ({next(c for c in chars if chars.count(c) > 1)!r} is there twice)")
+    for char in chars:
+        if char.isspace() or unicodedata.category(char)[0] in "CM" or unicodedata.normalize("NFC", char) != char:
+            raise ValueError(f"{char!r} cannot be in an alphabet: a space, a control, a mark or a character NFC changes")
+    return chars
+
+
+def spell(data: bytes, alphabet: int | str = 64, *, wrap: bool = True) -> str:
+    """📜 ``data`` as a spell (ふっかつのじゅもん) in ``alphabet``: 64, 128 or 4096 (``spell_alphabet``) or your own characters, a
+    power of two of them (each is that many bits). A CRC-16 check goes with the bytes: in a spell of 64 or 128, one wrong character
+    or two swapped neighbours never pass, any other change once in 65,536. ``wrap``: lines of 5 7 5 (to read and copy), else one
+    line; spaces and line breaks never count. ``unspell`` reads it back. The same bytes and kinds give the same text as
+    PySaiyanWeBoo's ``spell_text`` (its page saves). Not compression (deflate first when the bytes shrink) and not a secret."""
+    chars, data = _alphabet(alphabet), bytes(data)
+    width, check = len(chars).bit_length() - 1, binascii.crc_hqx(data, 0xFFFF).to_bytes(2, "big")
+    first = len(chars) == 64                                          # 🔤 64: the check first, whole bytes; else an end 1
+    bits = "".join(f"{byte:08b}" for byte in (check + data if first else data + check)) + ("" if first else "1")
+    text = "".join(chars[int(bits[i:i + width].ljust(width, "0"), 2)] for i in range(0, len(bits), width))
+    if not wrap:
+        return text
+    return "\n".join(" ".join(filter(None, (text[i:i + 5], text[i + 5:i + 12], text[i + 12:i + 17]))) for i in range(0, len(text), 17))
+
+
+def unspell(text: str, alphabet: int | str = 64) -> bytes:
+    """📜 The bytes ``spell`` (or PySaiyanWeBoo's ``spell_text``) wrote in the same ``alphabet``. Spaces and line breaks are
+    ignored, and in the spell of 64 katakana reads as hiragana. A spell that is not one (a character off, two swapped, one missing,
+    another alphabet) is ValueError("じゅもんが ちがいます")."""
+    chars = _alphabet(alphabet)
+    width, fold = len(chars).bit_length() - 1, alphabet == 64
+    at = {char: f"{index:0{width}b}" for index, char in enumerate(chars)}
+    bits = "".join(at.get(chr(ord(c) - 96) if fold and "ァ" <= c <= "ヶ" else c, "x") for c in str(text) if not c.isspace())
+    end = len(bits) // 8 * 8 if len(chars) == 64 else bits.rfind("1")
+    spare = bits[end:] if len(chars) == 64 else bits[end + 1:]
+    ok = "x" not in bits and end >= 16 and end % 8 == 0 and len(spare) < width and "1" not in spare
+    raw = bytes(int(bits[i:i + 8], 2) for i in range(0, end, 8)) if ok else b""
+    data, check = (raw[2:], raw[:2]) if len(chars) == 64 else (raw[:-2], raw[-2:])
+    if len(raw) < 2 or binascii.crc_hqx(data, 0xFFFF) != int.from_bytes(check, "big"):
+        raise ValueError("じゅもんが ちがいます")
+    return data
+
+
 def _line(meta: dict[str, object], icon: str) -> str:
     return f"{icon} {meta['id']}  {meta['mime']}  {meta['bytes']} B  {str(meta['sha256'])[:8]}"
 
 
 def main(argv: list[str] | None = None) -> int:
-    """⌨️ The CLI: put / get / ls / drop / sync. Returns the exit code (0 ok, 1 error)."""
+    """⌨️ The CLI: put / get / ls / drop / sync / spell / unspell. Returns the exit code (0 ok, 1 error)."""
     parser = argparse.ArgumentParser(prog="cacherecycle", description="♻️ one JSONL store for small assets (Base64)")
     parser.suggest_on_error = True
     parser.add_argument("--store", default=STORE, help="🏛 store file (default: store.jsonl next to this script)")
@@ -422,6 +491,19 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("sync", help="⚡ write the wanted items (ID@… or NAME=ID@…) into the cache and tidy it")
     p.add_argument("items", nargs="+")
     p.add_argument("--cache", default=CACHE, help="⚡ cache folder (default: .cache/assets)")
+    letters = argparse.ArgumentParser(add_help=False)                     # 🔤 what spell and unspell share
+    kinds = letters.add_mutually_exclusive_group()
+    kinds.add_argument("--kinds", type=int, choices=(64, 128, 4096), default=64,
+                         help="🔤 64 hiragana (to type back), 128 kana + A–Z, 4096 with kanji (to paste; the fewest characters)")
+    kinds.add_argument("--alphabet", help="🔤 your own characters instead, a power of two of them (2, 4 … 65536)")
+    p = sub.add_parser("spell", parents=[letters], help="📜 a file or an asset as a spell (ふっかつのじゅもん)")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--file", help="a file, or - for stdin")
+    source.add_argument("--spec", help="an asset of the store: ID, ID@192 …")
+    p.add_argument("--one-line", action="store_true", help="one line instead of lines of 5 7 5")
+    p = sub.add_parser("unspell", parents=[letters], help="📜 a spell back to its bytes")
+    p.add_argument("file", help="the spell (a text file), or - for stdin")
+    p.add_argument("--out", required=True, help="output file, or - for stdout")
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -442,6 +524,18 @@ def main(argv: list[str] | None = None) -> int:
             print("\n".join(_line(meta, "🧊") for meta in rows) if rows else "🫙 (empty)")
         elif args.command == "drop":
             print(_line(drop(args.id, store=args.store), "🗑"))
+        elif args.command == "spell":
+            data = (sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()) if args.file else derive(
+                args.spec, store=args.store)
+            print(spell(data, args.alphabet or args.kinds, wrap=not args.one_line))
+        elif args.command == "unspell":
+            text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
+            data = unspell(text, args.alphabet or args.kinds)
+            if args.out == "-":
+                sys.stdout.buffer.write(data)
+            else:
+                Path(args.out).write_bytes(data)
+                print(f"📜 {len(data)} B → {args.out}")
         else:
             report = sync(args.items, store=args.store, cache=args.cache)
             for key, icon in (("written", "✍️"), ("kept", "✅"), ("removed", "🧹")):
