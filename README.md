@@ -11,6 +11,18 @@
 One JSONL store for small assets (icons, favicons, diagrams) kept as Base64 — standard library only.
 小さな資産を Base64 で 1 か所に集約し、一次ファイルは入れたら片付け、使う分だけ手元に戻す。
 
+## 📜 カスタム復活の呪文の文字集合（実験用）
+
+PSWB #338の新しい可逆なSPA1文字変換向けに、公開可能な
+[ひらがな・カタカナ・漢字・単独絵文字の順序付きプロフィール](profiles/spell-mixed-v1.json)
+を用意しました。**CCCCが担当するのは共有文字集合の保存・復元のみ**で、
+符号化と復号はPSWB、圧縮効率比較はTalkCompressが担当します。
+
+`store.jsonl`への登録はこのPRでは行っていません。承認後に既存の
+`cacherecycle.py put profiles/spell-mixed-v1.json --id PySaiyanWeBoo.spell.mixed-v1 --mime application/json`
+で明示的に登録します。既存の大容量ストアを今回の追加だけで再生成することは避けました。
+[データ形式・検証・注意点](docs/spell-alphabets.md)。
+
 ## 🖼 アイコン・ファビコンの概念図
 
 <p align="center">
