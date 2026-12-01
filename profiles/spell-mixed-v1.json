@@ -1,0 +1,7 @@
+{
+  "schema": "spell-alphabet-profile/1",
+  "id": "PySaiyanWeBoo.spell.mixed-v1",
+  "alphabet": "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんアイウエオカキクケコサシスセソタチツテトナニヌネノ漢字科学情報符号試験変換復元😀🐉🍠🧬💎",
+  "alphabet_sha256": "f91a981e4916bb92b5f43944bc262d9743af74b375f5244c596cdf86c6030453",
+  "note": "Public example only; stable ordered codepoints, not a compression dictionary"
+}
