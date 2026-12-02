@@ -33,6 +33,32 @@ python cacherecycle.py unspell deck.spell --kinds 4096 --out deck.pptx       # �
 - 🤝 64・128・4096 は PySaiyanWeBoo のページの保存（`spell_text`・records.js）と同じ文字・同じ並び: 同じバイトなら同じじゅもん。
 - ⚠️ 圧縮ではない（縮むなら先に deflate）。暗号でも署名でもない。文字数は減っても UTF-8 のバイト数は増える（かな・漢字は 1 文字 3 B）。
 
+## 圧縮・可逆変換の使い分け
+
+- [QueRyu](https://github.com/myon-bioinformatics/QueRyu): 取得・標準tar・一時DEFLATE圧縮・SHA-256検証
+- [CaChereCyCle (CCCC)](https://github.com/myon-bioinformatics/CaChereCyCle): spell/unspellによる可逆文字符号化・公開資産ストア
+- [TalkCompress](https://github.com/myon-bioinformatics/TalkCompress): 共有文法・変換手順・文字数/UTF-8/実トークン費用の比較
+- [SciSeqInfSuites](https://github.com/myon-bioinformatics/SciSeqInfSuites): DNA/RNA/タンパク質の配列ビット詰め SQS1
+
+- spell/unspell は任意バイト列の可逆符号化であり、圧縮そのものではない。文字集合は64/128/4096、または重複なし・NFC安定・空白/制御/結合文字なしの2の累乗個（2〜65536）。復元に同じ順序の集合が必要。
+- QueRyu の一時圧縮は zlib → CCCC spell の順。CCCC はバイト列をそのまま復元するため、圧縮済み入力を unspell した後は zlib.decompress 等で元データに戻す。tar化・大容量の一時保管はQueRyuの責務。
+- 現行の spell/unspell とCLIは入力全量を保持する。stdin対応はストリーミングを意味しない。CRC-16は誤記検出用で認証ではない。文字数が減ってもUTF-8バイト数や実トークン数の削減は保証しない。TalkCompressの実測で比較する。
+
+```python
+import cacherecycle as CCCC
+raw = b'ACGT\n'
+text = CCCC.spell(raw, 'ACGT', wrap=False)
+assert CCCC.unspell(text, 'ACGT') == raw
+```
+
+```python
+import zlib
+import cacherecycle as CCCC
+raw = b'ACGT\n' * 1000
+text = CCCC.spell(zlib.compress(raw), 4096)
+assert zlib.decompress(CCCC.unspell(text, 4096)) == raw
+```
+
 ## 🖼 アイコン・ファビコンの概念図
 
 <p align="center">
