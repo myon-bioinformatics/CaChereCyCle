@@ -59,6 +59,12 @@ python cacherecycle.py drop OnTautoLogy.favicon
 python cacherecycle.py sync OnTautoLogy.favicon OnTautoLogy.icon --cache _site/brand
 # 📐 サイズ別は保管せずその場で作る（NAME= で出力名を指定、元とファイルが変わらなければ作り直さない）
 python cacherecycle.py sync favicon.ico=xprobe.favicon@16,32,48 icon-180.png=xprobe.icon@180:opaque icon-512.png=xprobe.icon@512 --cache _site
+# 🎨 Ironmate のブランド一式（studio/brand/ の 18 ファイル、manifest.webmanifest 以外）がここから同じバイトで出る
+python cacherecycle.py sync favicon.ico=Ironmate.icon@16,32,48 favicon-16.png=Ironmate.icon@16 favicon-32.png=Ironmate.icon@32 \
+  favicon-48.png=Ironmate.favicon icon-192.png=Ironmate.icon app-512.png=Ironmate.app app-maskable-512.png=Ironmate.app \
+  app-192.png=Ironmate.app@192 apple-touch-icon.png=Ironmate.apple-touch-icon icon.svg=Ironmate.logo mono.svg=Ironmate.logo-mono \
+  dark-green.svg=Ironmate.logo-dark-green famicom.svg=Ironmate.logo-famicom gameboy.svg=Ironmate.logo-gameboy \
+  pixel-3d.svg=Ironmate.logo-pixel-3d heatmap.svg=Ironmate.logo-heatmap hero.svg=Ironmate.hero readme.svg=Ironmate.readme --cache _site/brand
 ```
 
 | 📐 spec | 出力 |
