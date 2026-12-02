@@ -1,0 +1,300 @@
+"""Strict archive and byte-transform regressions, runnable with python -S."""
+import contextlib
+import hashlib
+import io
+import json
+import random
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import tracemalloc
+import unittest
+import zlib
+from pathlib import Path
+from unittest.mock import patch
+
+import cacherecycle as CCCC
+from cacherecycle import IntegrityError
+
+
+class ArchiveTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def tar(self, path, members):
+        with tarfile.open(path, "x") as archive:
+            for name, data in members:
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+
+    def test_binary_round_trip_is_streamed(self):
+        root = self.root / "input"
+        (root / "nested").mkdir(parents=True)
+        data = random.Random(108).randbytes(8 << 20)
+        text = "可逆です".encode("utf-8")
+        (root / "nested" / "genome.fasta").write_bytes(data)
+        (root / "日本語.txt").write_bytes(text)
+        tar = self.root / "sample.tar"
+        tracemalloc.start()
+        try:
+            result = CCCC.archive_pack(root, tar)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertEqual((result["files"], result["bytes"]), (2, len(data)+len(text)))
+        self.assertLess(peak, 6 << 20)
+        with tar.open("rb") as stream:
+            self.assertEqual(hashlib.file_digest(stream, "sha256").hexdigest(), result["sha256"])
+        with tarfile.open(tar, "r:") as archive:
+            members = archive.getmembers()
+            self.assertEqual({m.name for m in members}, {"nested/genome.fasta", "日本語.txt"})
+            self.assertTrue(all(m.isfile() and m.mtime == 0 and m.mode == 0o644 for m in members))
+        index = CCCC.archive_list(tar)
+        self.assertEqual({e["name"] for e in index}, {"nested/genome.fasta", "日本語.txt"})
+        digest = hashlib.sha256(data).hexdigest()
+        self.assertEqual(next(e for e in index if e["name"] == "nested/genome.fasta")["sha256"], digest)
+        out = self.root / "restored.fasta"
+        self.assertEqual(CCCC.archive_get(tar, "nested/genome.fasta", out, sha256=digest,
+                                          archive_sha256=result["sha256"])["bytes"], len(data))
+        self.assertEqual(out.read_bytes(), data)
+
+    def invoke(self, args):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = CCCC.main(args)
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_single_file_and_cli(self):
+        source = self.root / "sample.txt"
+        source.write_bytes(b"hello\n")
+        tar, restored = self.root / "files.tar", self.root / "restored.txt"
+        code, out, err = self.invoke(["archive", "pack", str(source), "--out", str(tar)])
+        self.assertEqual(code, 0, err)
+        result = json.loads(out)
+        self.assertEqual((result["schema"], result["files"]), ("cccc-archive/1", 1))
+        code, out, err = self.invoke(["archive", "list", str(tar)])
+        self.assertEqual(code, 0, err)
+        self.assertEqual([json.loads(line) for line in out.splitlines()],
+                         [{"name": source.name, "bytes": 6, "sha256": hashlib.sha256(b"hello\n").hexdigest()}])
+        args = ["archive", "get", str(tar), source.name, "--out", str(restored),
+                "--archive-sha256", result["sha256"], "--max-bytes", "6"]
+        code, out, err = self.invoke(args)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["bytes"], 6)
+        self.assertEqual(restored.read_bytes(), source.read_bytes())
+        code, _, err = self.invoke(args)
+        self.assertEqual(code, 1)
+        self.assertIn("already exists", err)
+
+    def test_unsafe_members_even_after_target(self):
+        for i, name in enumerate(("../escape", "/absolute", "sub/../../escape",
+                                  "C:/windows", "sub\\windows", "a/./b", "a//b")):
+            with self.subTest(name=name):
+                tar = self.root / f"bad{i}.tar"
+                self.tar(tar, [("ok.txt", b"ok"), (name, b"ok")])
+                with self.assertRaises(IntegrityError):
+                    CCCC.archive_list(tar)
+                out = self.root / "output.txt"
+                with self.assertRaises(IntegrityError):
+                    CCCC.archive_get(tar, "ok.txt", out)
+                self.assertFalse(out.exists())
+                self.assertFalse(list(self.root.glob(".output.txt.*.partial")))
+
+    def test_links_and_special_members(self):
+        for i, kind in enumerate((tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.FIFOTYPE)):
+            with self.subTest(kind=kind):
+                tar = self.root / f"special{i}.tar"
+                with tarfile.open(tar, "x") as archive:
+                    regular = tarfile.TarInfo("ok.txt")
+                    regular.size = 2
+                    archive.addfile(regular, io.BytesIO(b"ok"))
+                    unsafe = tarfile.TarInfo("special")
+                    unsafe.type, unsafe.linkname = kind, "../escape"
+                    archive.addfile(unsafe)
+                out = self.root / "out"
+                with self.assertRaisesRegex(IntegrityError, "non-regular"):
+                    CCCC.archive_get(tar, "ok.txt", out)
+                self.assertFalse(out.exists())
+
+    def test_duplicate_truncated_corrupt_and_appended(self):
+        duplicate = self.root / "duplicate.tar"
+        self.tar(duplicate, [("name.txt", b"x"), ("name.txt", b"x")])
+        with self.assertRaisesRegex(IntegrityError, "duplicate"):
+            CCCC.archive_list(duplicate)
+        good = self.root / "good.tar"
+        self.tar(good, [("target", b"A" * 5000)])
+        with tarfile.open(good) as archive:
+            offset = archive.getmember("target").offset_data
+        raw = good.read_bytes()
+        truncated = self.root / "truncated.tar"
+        truncated.write_bytes(raw[:offset+10])
+        with self.assertRaises(IntegrityError):
+            CCCC.archive_get(truncated, "target", self.root / "truncated-output")
+        self.assertFalse((self.root / "truncated-output").exists())
+        damaged = self.root / "header.tar"
+        damaged.write_bytes(bytes([raw[0]^1])+raw[1:])
+        with self.assertRaises(IntegrityError):
+            CCCC.archive_list(damaged)
+        appended = self.root / "appended.tar"
+        appended.write_bytes(raw+b"APPENDED")
+        with self.assertRaisesRegex(IntegrityError, "nonzero"):
+            CCCC.archive_list(appended)
+        unterminated = self.root / "unterminated.tar"
+        unterminated.write_bytes(raw[:offset+((5000+511)//512)*512])
+        with self.assertRaisesRegex(IntegrityError, "end markers"):
+            CCCC.archive_list(unterminated)
+
+    def test_trusted_hash_detects_same_length_tampering(self):
+        source = self.root / "original"
+        source.write_bytes(b"known contents")
+        tar = self.root / "original.tar"
+        result = CCCC.archive_pack(source, tar)
+        with tarfile.open(tar, "r:") as archive:
+            offset = archive.getmember("original").offset_data
+        data = bytearray(tar.read_bytes())
+        data[offset] ^= 1
+        modified = self.root / "modified.tar"
+        modified.write_bytes(data)
+        for kwargs in ({"archive_sha256": result["sha256"]},
+                       {"sha256": hashlib.sha256(source.read_bytes()).hexdigest()}):
+            with self.subTest(kwargs=kwargs):
+                out = self.root / "not-extracted"
+                with self.assertRaisesRegex(IntegrityError, "sha256"):
+                    CCCC.archive_get(modified, "original", out, **kwargs)
+                self.assertFalse(out.exists())
+
+    def test_rejects_output_inside_source_and_links(self):
+        root = self.root / "input"
+        root.mkdir()
+        (root / "good.txt").write_text("good")
+        with self.assertRaisesRegex(ValueError, "inside source"):
+            CCCC.archive_pack(root, root / "self.tar")
+        link = root / "link.txt"
+        try:
+            link.symlink_to(root / "good.txt")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        tar = self.root / "archive.tar"
+        with self.assertRaisesRegex(IntegrityError, "non-regular"):
+            CCCC.archive_pack(root, tar)
+        self.assertFalse(tar.exists())
+        self.assertFalse((self.root / "archive.tar.partial").exists())
+
+    def test_concurrent_publication(self):
+        root = self.root / "input"
+        root.mkdir()
+        (root / "good.txt").write_text("good")
+        tar = self.root / "archive.tar"
+        def broken_link(source, dest):
+            Path(dest).write_bytes(b"other writer")
+            raise FileExistsError(dest)
+        with patch.object(CCCC.os, "link", side_effect=broken_link):
+            with self.assertRaises(FileExistsError):
+                CCCC.archive_pack(root, tar)
+        self.assertEqual(tar.read_bytes(), b"other writer")
+        self.assertFalse((self.root / "archive.tar.partial").exists())
+
+    def test_output_limits_and_missing_names(self):
+        src = self.root / "src"
+        src.write_bytes(b"123456789")
+        tar = self.root / "data.tar"
+        CCCC.archive_pack(src, tar)
+        for member, limit, error in (("src", 8, "max-bytes"),
+                                     ("not-here", 100, "not found"),
+                                     ("../src", 100, "unsafe")):
+            with self.subTest(member=member):
+                with self.assertRaisesRegex(IntegrityError, error):
+                    CCCC.archive_get(tar, member, self.root / "output", max_bytes=limit)
+                self.assertFalse((self.root / "output").exists())
+                self.assertFalse(list(self.root.glob(".output.*.partial")))
+
+    def test_standalone_single_file(self):
+        standalone = self.root / "cacherecycle.py"
+        shutil.copyfile(Path(__file__).resolve().parents[1] / "cacherecycle.py", standalone)
+        src = self.root / "source.txt"
+        src.write_bytes(b"one-file archive")
+        tar = self.root / "standalone.tar"
+        for args in (["archive", "pack", str(src), "--out", str(tar)],
+                     ["archive", "list", str(tar)],
+                     ["archive", "get", str(tar), src.name, "--out", str(self.root / "copy.txt")]):
+            result = subprocess.run([sys.executable, "-I", "-S", str(standalone), *args],
+                                    cwd=self.root, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(result.stdout.strip())
+        self.assertEqual((self.root / "copy.txt").read_bytes(), src.read_bytes())
+
+    def test_standard_dot_prefix(self):
+        tar = self.root / "dot.tar"
+        with tarfile.open(tar, "w") as archive:
+            directory = tarfile.TarInfo(".")
+            directory.type = tarfile.DIRTYPE
+            archive.addfile(directory)
+            member = tarfile.TarInfo("./genome.fasta")
+            member.size = 4
+            archive.addfile(member, io.BytesIO(b"ACGT"))
+        self.assertEqual(CCCC.archive_list(tar),
+                         [{"name": "genome.fasta", "bytes": 4, "sha256": hashlib.sha256(b"ACGT").hexdigest()}])
+        out = self.root / "genome.fasta"
+        self.assertEqual(CCCC.archive_get(tar, "genome.fasta", out)["bytes"], 4)
+        self.assertEqual(out.read_bytes(), b"ACGT")
+
+    def test_deflate_and_verified_inflate(self):
+        raw = b"ACGT" * (2 << 20)
+        with (self.root / "compressed").open("w+b") as compressed:
+            writer = CCCC.DeflateWriter(compressed, max_bytes=len(raw))
+            for i in range(0, len(raw), 65536):
+                writer.write(memoryview(raw)[i:i+65536])
+            receipt = writer.finish()
+            self.assertEqual(writer.finish(), receipt)
+            self.assertEqual(receipt["bytes"], len(raw))
+            self.assertEqual(receipt["sha256"], hashlib.sha256(raw).hexdigest())
+            with self.assertRaises(ValueError):
+                writer.write(b"late")
+            compressed.seek(0)
+            data = compressed.read()
+            for damaged in (data[:-1], data+b"x", data+zlib.compress(b""), zlib.compress(b"wrong")):
+                with self.assertRaises(IntegrityError):
+                    CCCC.inflate_verified(io.BytesIO(damaged), io.BytesIO(), size=len(raw),
+                                          sha256=receipt["sha256"])
+            compressed.seek(0)
+            with (self.root / "restored").open("w+b") as restored:
+                CCCC.inflate_verified(compressed, restored, size=len(raw), sha256=receipt["sha256"])
+                restored.seek(0)
+                self.assertEqual(restored.read(), raw)
+
+    def test_verify_stream(self):
+        data = b"abc"
+        good = hashlib.sha256(data).hexdigest()
+        out = io.BytesIO()
+        self.assertEqual(CCCC.verify_stream(io.BytesIO(data), sha256=good, size=3, destination=out),
+                         {"bytes": 3, "sha256": good})
+        self.assertEqual(out.getvalue(), data)
+        for options in ({"sha256": "0"*64}, {"size": 2}, {"size": 4}, {"max_bytes": 2}):
+            with self.assertRaises(IntegrityError):
+                CCCC.verify_stream(io.BytesIO(data), **options)
+        with self.assertRaises(IntegrityError):
+            CCCC.DeflateWriter(io.BytesIO(), max_bytes=2).write(data)
+
+    def test_archive_write_and_deflate(self):
+        src = self.root / "a"
+        src.write_bytes(b"ACGT" * 1000)
+        direct = self.root / "a.tar"
+        expected = CCCC.archive_pack(src, direct)
+        compressed = io.BytesIO()
+        writer = CCCC.DeflateWriter(compressed)
+        self.assertEqual(CCCC.archive_write(src, writer)["files"], 1)
+        receipt = writer.finish()
+        self.assertEqual(receipt["sha256"], expected["sha256"])
+        compressed.seek(0)
+        restored = io.BytesIO()
+        CCCC.inflate_verified(compressed, restored, size=receipt["bytes"], sha256=receipt["sha256"])
+        self.assertEqual(restored.getvalue(), direct.read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

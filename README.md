@@ -59,6 +59,20 @@ text = CCCC.spell(zlib.compress(raw), 4096)
 assert zlib.decompress(CCCC.unspell(text, 4096)) == raw
 ```
 
+### 汎用バイト変換・完全性検証（QueRyuからの移管先）
+
+- `verify_stream(source, sha256=..., size=..., destination=..., max_bytes=...)`：チャンク単位のSHA-256・容量照合。必要なら呼び出し側の一時領域へコピー。
+- `DeflateWriter(destination)` と `inflate_verified(source, destination, size=..., sha256=...)`：標準zlib形式。復元時は余剰・連結・破損ストリーム、容量とSHA不一致を拒否。キャッシュの寿命と公開は呼び出し側が管理。
+- `archive_pack` / `archive_list` / `archive_get` / `archive_write`：通常tarの作成・一覧・安全な個別取り出し・バイナリsinkへの書き込み。tar自体は圧縮形式ではなく、本文照合には信頼済みSHAが必要。
+
+```sh
+python cacherecycle.py archive pack data/ --out data.tar
+python cacherecycle.py archive list data.tar
+python cacherecycle.py archive get data.tar genome.fasta --out genome.fasta
+```
+
+一時ファイル・取得キャッシュ・ネットワーク・来歴管理はQueRyu。これは移管先APIの追加であり、QueRyuの既存汎用tar実装の削除・固定vendor更新は、呼び出し側の移管とCI確認後に行う。
+
 ## 🖼 アイコン・ファビコンの概念図
 
 <p align="center">
