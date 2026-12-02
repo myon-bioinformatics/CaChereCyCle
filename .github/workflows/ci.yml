@@ -14,6 +14,28 @@ env:
   UV_PYTHON_PREFERENCE: only-managed  # "3.x" = the newest managed Python, never the runner's own
 
 jobs:
+
+  nano-apt:
+    name: Nano apt source and offline regressions (Python ${{ matrix.python }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "latest"
+          python-version: "${{ matrix.python }}"
+          activate-environment: true
+      - name: Standalone CLI and Linux offline tests (never apt install)
+        run: |
+          python -I -S ci/nano_apt.py --help
+          python -S -m unittest discover -s ci/tests -p test_nano_apt.py -v
   actionlint:
     permissions:
       contents: read
