@@ -153,3 +153,26 @@ uvx --from git+https://github.com/myon-bioinformatics/BrowserTestKit evidence-gi
 # 📘 利用ガイドだけ手元に組む（Pages ワークフローの guide_* をそのまま読む）
 uv run --no-project --with git+https://github.com/myon-bioinformatics/PySaiyanWeBoo python -c "import pysaiyanweboo as p; p.guide_site(site='_site', repository='myon-bioinformatics/CaChereCyCle', **p.guide_inputs())"
 ```
+
+
+## 🧰 CI 限定の apt 準備（`ci/nano_apt.py`）
+
+**RFP: CCCC が nano_apt の正規実装・オフライン回帰テストを所有。**
+`cacherecycle.py` は引き続き資産ストア・復活の呪文の単体ファイルであり、
+OS に依存する apt のインストーラーを起動時に読み込まない。
+`ci/nano_apt.py` は Linux (Debian/Ubuntu) 上で明示的に実行する専門機能。
+必要なリポジトリだけが、正規の CCCC ソースを SHA/バイト列で検証して
+`vendor/nano_apt.py` に採用する。リポジトリ独自の apt ラッパーは作らない。
+
+```sh
+python -S ci/nano_apt.py --list scripts/apt-ci-fonts.txt
+sudo python3 -S ci/nano_apt.py --list scripts/apt-ci-fonts.txt --install --strict --receipt apt-receipt.json
+python -S -m unittest discover -s ci/tests -p 'test_nano_apt.py' -v
+```
+
+- 入力は明示的なパッケージ一覧、全体64KiB上限と厳格な構文チェック。
+- dpkg-queryによる読取専用判定と、任意の `--install` / `--download-only`。
+- 既存のapt署名インデックス検証、制限付きリトライ、.debキャッシュ、状態・SHA-256証跡、失敗停止を保持。
+- CIのパッケージ一覧、フォント、UNOなど**何をインストールするか**は呼び出し側が決める。
+- 親リポジトリのvendor/SHA監査の実装は親に残す。ここには複製しない。
+- Windows/macOSでの実行は対象外。LinuxのPython 3.12/3.15で本物のCLI入口と偽aptで検証する。
