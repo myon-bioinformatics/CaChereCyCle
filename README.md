@@ -190,3 +190,23 @@ python -S -m unittest discover -s ci/tests -p 'test_nano_apt.py' -v
 - CIのパッケージ一覧、フォント、UNOなど**何をインストールするか**は呼び出し側が決める。
 - 親リポジトリのvendor/SHA監査の実装は親に残す。ここには複製しない。
 - Windows/macOSでの実行は対象外。LinuxのPython 3.12/3.15で本物のCLI入口と偽aptで検証する。
+
+### Verified local binary response cache
+
+`BinaryCache(directory, max_bytes=...)` implements the small mapping protocol
+used by clients such as SSIS acquisition: membership, get/set and explicit
+deletion of a lowercase SHA-256 key. CCZ1 stores key, original byte length,
+SHA-256 and the existing CCCC deflate stream in one atomic binary file per key.
+It reuses `DeflateWriter`, `inflate_verified` and atomic cache replacement.
+No Base64, JSONL asset store, implicit network access, eviction policy or
+external authenticity claim. Corruption fails closed; the caller must
+explicitly remove an entry or use a different cache key when refreshing.
+
+```python
+from cacherecycle import BinaryCache
+from hashlib import sha256
+cache = BinaryCache(".cache/responses")
+key = sha256(b"source identity").hexdigest()
+cache[key] = b"original bytes"
+assert cache[key] == b"original bytes"
+```
