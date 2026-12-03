@@ -498,7 +498,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                     self.assertIn(expected, body)
                 self.assertNotIn("continue-on-error: true", body)
         collector = workflow.split("\n  failure-identity:\n", 1)[1].split("\n  follow-main:\n", 1)[0]
-        for expected in ("needs: [nano-apt, actionlint, test, node]", "if: ${{ !cancelled() }}",
+        for expected in ("needs: [nano-apt, actionlint, test, node, python-result-parity]", "if: ${{ !cancelled() }}",
                          "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "commit-sha: ${{ github.sha }}",
                          "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
             self.assertIn(expected, collector)
@@ -507,6 +507,14 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         for os_name in ("ubuntu-latest", "windows-latest", "macos-latest"):
             self.assertIn(f"junit-{os_name}-py3.x/junit.xml", collector)
         self.assertNotIn(": write", collector)
+
+    def test_parity_has_only_the_automatic_ci_entry(self):
+        self.assertFalse((ROOT / ".github/workflows/python-result-parity.yml").exists())
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        parity = workflow.split("\n  python-result-parity:\n", 1)[1].split("\n  nano-apt:\n", 1)[0]
+        self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push'", parity)
+        self.assertIn('candidate-versions: "3.12"', parity)
+        self.assertIn("compare-python-results@3436156b038bbd611d3f21332a7273b470968e87", parity)
 
     def test_node_smoke_is_a_real_test_and_strict_rfp_is_enabled(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
