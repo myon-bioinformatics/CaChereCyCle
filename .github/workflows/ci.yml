@@ -10,10 +10,24 @@ on:
 permissions:
   contents: read
 
-env:
-  UV_PYTHON_PREFERENCE: only-managed  # "3.x" = the newest managed Python, never the runner's own
-
 jobs:
+  python-result-parity:
+    name: Python result parity
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare Python 3.15 and 3.12 results
+        uses: myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@3436156b038bbd611d3f21332a7273b470968e87
+        with:
+          candidate-versions: "3.12"
+          case: >-
+            {"script":"ci/compare_cache_round_trip.py","args":["{output}"],"output_tree":true}
 
   nano-apt:
     name: Nano apt source and offline regressions (Python ${{ matrix.python }})
@@ -23,6 +37,8 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.12", "3.15"]
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +80,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.x"]
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,6 +110,8 @@ jobs:
     name: Node call by name (py_launch.cjs)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,7 +145,7 @@ jobs:
           retention-days: 14
 
   failure-identity:
-    needs: [nano-apt, actionlint, test, node]
+    needs: [nano-apt, actionlint, test, node, python-result-parity]
     if: ${{ !cancelled() }}
     permissions:
       contents: read
