@@ -508,6 +508,22 @@ class SharedJUnitHandoffTests(unittest.TestCase):
             self.assertIn(f"junit-{os_name}-py3.x/junit.xml", collector)
         self.assertNotIn(": write", collector)
 
+    def test_node_smoke_is_a_real_test_and_strict_rfp_is_enabled(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("enforce-rfp: true", workflow)
+        self.assertNotIn("node -e", workflow)
+        node = workflow.split("\n  node:\n", 1)[1].split("\n  failure-identity:\n", 1)[0]
+        self.assertIn("node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=node-junit.xml tests/test_py_launch.cjs", node)
+        self.assertIn("name: junit-node", node)
+        self.assertIn("path: node-junit.xml", node)
+        self.assertIn("if-no-files-found: error", node)
+        self.assertIn("if: ${{ !cancelled() }}", node)
+        self.assertIn("junit-node/node-junit.xml", workflow)
+        self.assertTrue((ROOT / "tests/test_py_launch.cjs").is_file())
+        apt = workflow.split("\n  nano-apt:\n", 1)[1].split("\n  actionlint:\n", 1)[0]
+        self.assertIn("run: python -I -S ci/nano_apt.py --help", apt)
+        self.assertIn("run: python -S -m unittest discover -s ci/tests -p test_nano_apt.py -v", apt)
+
 
 if __name__ == "__main__":
     unittest.main()
