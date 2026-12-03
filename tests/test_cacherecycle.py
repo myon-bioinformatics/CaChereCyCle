@@ -479,5 +479,35 @@ class SpellTests(Base):
         self.assertIn("じゅもんが ちがいます", err)
 
 
+
+
+class SharedJUnitHandoffTests(unittest.TestCase):
+    def test_native_junit_keeps_stdlib_lanes_and_forwards_all_failures(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        for job_id, stop, stdlib, cmd, artifact, path in (
+            ("nano-apt", "actionlint", "python -S -m unittest discover -s ci/tests -p test_nano_apt.py -v",
+             "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt.xml", "junit-nano-apt-py${{ matrix.python }}", "reports/nano-apt.xml"),
+            ("test", "node", "python -S -m unittest discover -s tests -v",
+             "uv run --no-project --python \"${{ matrix.python == '3.x' && '3' || matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-${{ matrix.os }}-py${{ matrix.python }}", "reports/junit.xml"),
+        ):
+            with self.subTest(job=job_id):
+                body = workflow.split(f"\n  {job_id}:\n", 1)[1].split(f"\n  {stop}:\n", 1)[0]
+                for expected in (stdlib, "id: stdlib", "if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}", cmd,
+                                 "if: ${{ !cancelled() }}", f"name: {artifact}", f"path: {path}",
+                                 "if-no-files-found: error", "retention-days: 14"):
+                    self.assertIn(expected, body)
+                self.assertNotIn("continue-on-error: true", body)
+        collector = workflow.split("\n  failure-identity:\n", 1)[1].split("\n  follow-main:\n", 1)[0]
+        for expected in ("needs: [nano-apt, actionlint, test, node]", "if: ${{ !cancelled() }}",
+                         "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "commit-sha: ${{ github.sha }}",
+                         "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
+            self.assertIn(expected, collector)
+        for version in ("3.12", "3.15"):
+            self.assertIn(f"junit-nano-apt-py{version}/nano-apt.xml", collector)
+        for os_name in ("ubuntu-latest", "windows-latest", "macos-latest"):
+            self.assertIn(f"junit-{os_name}-py3.x/junit.xml", collector)
+        self.assertNotIn(": write", collector)
+
+
 if __name__ == "__main__":
     unittest.main()
