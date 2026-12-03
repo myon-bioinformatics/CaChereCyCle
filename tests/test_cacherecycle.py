@@ -491,13 +491,13 @@ class SharedJUnitHandoffTests(unittest.TestCase):
              "uv run --no-project --python \"${{ matrix.python == '3.x' && '3' || matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-${{ matrix.os }}-py${{ matrix.python }}", "reports/junit.xml"),
         ):
             with self.subTest(job=job_id):
-                body = workflow.split(f"\\n  {job_id}:\\n", 1)[1].split(f"\\n  {stop}:\\n", 1)[0]
+                body = workflow.split(f"\n  {job_id}:\n", 1)[1].split(f"\n  {stop}:\n", 1)[0]
                 for expected in (stdlib, "id: stdlib", "if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}", cmd,
                                  "if: ${{ !cancelled() }}", f"name: {artifact}", f"path: {path}",
                                  "if-no-files-found: error", "retention-days: 14"):
                     self.assertIn(expected, body)
                 self.assertNotIn("continue-on-error: true", body)
-        collector = workflow.split("\\n  failure-identity:\\n", 1)[1].split("\\n  follow-main:\\n", 1)[0]
+        collector = workflow.split("\n  failure-identity:\n", 1)[1].split("\n  follow-main:\n", 1)[0]
         for expected in ("needs: [nano-apt, actionlint, test, node]", "if: ${{ !cancelled() }}",
                          "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "commit-sha: ${{ github.sha }}",
                          "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
