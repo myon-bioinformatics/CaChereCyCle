@@ -32,11 +32,11 @@ jobs:
           version: "latest"
           python-version: "${{ matrix.python }}"
           activate-environment: true
-      - name: Standalone CLI and Linux offline tests (never apt install)
+      - name: Standalone CLI help (never apt install)
+        run: python -I -S ci/nano_apt.py --help
+      - name: Linux offline tests (never apt install)
         id: stdlib
-        run: |
-          python -I -S ci/nano_apt.py --help
-          python -S -m unittest discover -s ci/tests -p test_nano_apt.py -v
+        run: python -S -m unittest discover -s ci/tests -p test_nano_apt.py -v
       - name: Publish native JUnit from the test suite
         if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
         run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt.xml
@@ -52,6 +52,8 @@ jobs:
     permissions:
       contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
+    with:
+      enforce-rfp: true
 
   test:
     name: unittest (${{ matrix.os }}, Python ${{ matrix.python }})
@@ -112,19 +114,15 @@ jobs:
           python-version: "3"  # the newest 3.x
           activate-environment: true
       - name: put → entry → sync from Node
-        run: |
-          node -e '
-            const { call } = require("./.parent/py_launch.cjs");
-            const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
-            const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ccr-"));
-            const store = path.join(dir, "store.jsonl"), src = path.join(dir, "a.png");
-            fs.writeFileSync(src, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-            const put = call("cacherecycle.py", "put", { args: [src, "demo.icon"], kwargs: { store } });
-            const got = call("cacherecycle.py", "entry", { args: ["demo.icon"], kwargs: { store } });
-            const synced = call("cacherecycle.py", "sync", { args: [["demo.icon"]], kwargs: { store, cache: path.join(dir, "cache") } });
-            if (put.mime !== "image/png" || Buffer.from(got.b64, "base64").length !== 8 || synced.written.length !== 1) process.exit(1);
-            console.log("✅", put.id, put.sha256.slice(0, 8), synced.written[0]);
-          '
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=node-junit.xml tests/test_py_launch.cjs
+      - name: Preserve Node JUnit
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-node
+          path: node-junit.xml
+          if-no-files-found: error
+          retention-days: 14
 
   failure-identity:
     needs: [nano-apt, actionlint, test, node]
@@ -136,7 +134,7 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       commit-sha: ${{ github.sha }}
-      expected-reports: '["junit-nano-apt-py3.12/nano-apt.xml","junit-nano-apt-py3.15/nano-apt.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-macos-latest-py3.x/junit.xml"]'
+      expected-reports: '["junit-nano-apt-py3.12/nano-apt.xml","junit-nano-apt-py3.15/nano-apt.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-macos-latest-py3.x/junit.xml","junit-node/node-junit.xml"]'
       artifact-pattern: "junit-*"
       output-artifact: failure-identity
 
