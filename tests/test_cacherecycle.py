@@ -550,7 +550,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         parity = workflow.split("\n  python-result-parity:\n", 1)[1].split("\n  nano-apt:\n", 1)[0]
         self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push'", parity)
         self.assertIn('candidate-versions: "3.12"', parity)
-        self.assertIn("compare-python-results@3436156b038bbd611d3f21332a7273b470968e87", parity)
+        self.assertIn("compare-python-results@main", parity)
 
     def test_node_smoke_is_a_real_test_and_strict_rfp_is_enabled(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
