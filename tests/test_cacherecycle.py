@@ -433,6 +433,42 @@ class SpellTests(Base):
                 self.assertEqual(ccr.unspell(ccr.spell(data, alphabet, wrap=False), alphabet), data)
         self.assertEqual(len(ccr.spell(bytes(12), 4096, wrap=False)), 10)      # 🔤 12 bytes: 10 kanji, base64 needs 16
 
+    def test_explicit_symbol_widths_and_binary_cache_are_independent(self):
+        import unicodedata
+        # Select distinct, NFC-stable assigned CJK code points; no new
+        # implicit alphabet or assumption that every Unicode code point works.
+        large = []
+        for cp in (*range(0x3400, 0xA000), *range(0x20000, 0x2EBF0)):
+            c = chr(cp)
+            if unicodedata.category(c) == "Lo" and unicodedata.normalize("NFC", c) == c:
+                large.append(c)
+                if len(large) == 65536:
+                    break
+        self.assertEqual(len(large), 65536)
+        large = "".join(large)
+        raw = bytes(range(256))
+        alphabets = {width: large[:1 << width] for width in range(1, 17)}
+        alphabets[4] = "0123456789ABCDEF"
+        alphabets[6] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        cache = ccr.BinaryCache(self.dir / "width-cache")
+        import hashlib
+        for width, alphabet in alphabets.items():
+            with self.subTest(width=width):
+                for data in (b"", b"\x00", raw):
+                    encoded = ccr.spell(data, alphabet, wrap=False)
+                    # Six-bit spells retain the existing CRC-first format.
+                    bit_count = 8 * (len(data) + 2) + (0 if width == 6 else 1)
+                    self.assertEqual(len(encoded), (bit_count + width - 1) // width)
+                    self.assertEqual(ccr.unspell(encoded, alphabet), data)
+                encoded_bytes = ccr.spell(raw, alphabet, wrap=False).encode("utf-8")
+                key = hashlib.sha256(encoded_bytes).hexdigest()
+                cache[key] = encoded_bytes
+                self.assertEqual(cache[key], encoded_bytes)
+                self.assertEqual(ccr.unspell(cache[key].decode("utf-8"), alphabet), raw)
+        key = hashlib.sha256(raw).hexdigest()
+        cache[key] = raw
+        self.assertEqual(cache[key], raw)
+
     def test_a_wrong_character_a_swap_a_cut_or_another_alphabet_is_caught(self):
         for kinds in (64, 128):
             text = ccr.spell(b"one ring", kinds, wrap=False)
