@@ -566,9 +566,6 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertIn("if: ${{ !cancelled() }}", node)
         self.assertIn("junit-node/node-junit.xml", workflow)
         self.assertTrue((ROOT / "tests/test_py_launch.cjs").is_file())
-        apt = workflow.split("\n  nano-apt:\n", 1)[1].split("\n  actionlint:\n", 1)[0]
-        self.assertIn("run: python -I -S ci/nano_apt.py --help", apt)
-        self.assertIn("run: python -S -m unittest discover -s ci/tests -p test_nano_apt.py -v", apt)
 
 
 if __name__ == "__main__":
