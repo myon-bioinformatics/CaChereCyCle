@@ -52,3 +52,46 @@ class BinaryCacheTests(unittest.TestCase):
             path.write_bytes(raw)
             with self.assertRaises(IntegrityError):
                 BinaryCache(root, max_bytes=2)[a]
+
+    def test_checkpoint_restoration_requires_independent_evidence(self):
+        with tempfile.TemporaryDirectory() as root:
+            cache = BinaryCache(root, max_bytes=64)
+            k = key("checkpoint")
+            data = b"expected output"
+            digest = hashlib.sha256(data).hexdigest()
+            def restore():
+                return cache.restore_verified(k, sha256=digest, size=len(data))
+
+            with self.assertRaises(KeyError):
+                restore()
+            cache[k] = data
+            self.assertEqual(restore(), data)
+            path = Path(root) / (k + ".ccz")
+            original = path.read_bytes()
+            # A valid self-consistent frame for the same key is not sufficient.
+            cache[k] = b"altered! output"
+            with self.assertRaisesRegex(IntegrityError, "checkpoint sha256"):
+                restore()
+            replacement = path.read_bytes()
+            self.assertEqual(path.read_bytes(), replacement)
+            cache[k] = b"x"
+            with self.assertRaisesRegex(IntegrityError, "checkpoint size"):
+                restore()
+            path.write_bytes(original[:-1])
+            with self.assertRaises(IntegrityError):
+                restore()
+            self.assertEqual(path.read_bytes(), original[:-1])
+            path.write_bytes(original)
+            self.assertEqual(restore(), data)
+            del cache[k]
+            with self.assertRaises(KeyError):
+                restore()
+            for options in ({"sha256": None, "size": len(data)},
+                            {"sha256": digest, "size": None},
+                            {"sha256": "bad", "size": 1},
+                            {"sha256": digest, "size": -1}):
+                with self.subTest(options=options), self.assertRaises(ValueError):
+                    cache.restore_verified(k, **options)
+            cache[k] = b""
+            self.assertEqual(cache.restore_verified(
+                k, sha256=hashlib.sha256(b"").hexdigest(), size=0), b"")
