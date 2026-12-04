@@ -703,6 +703,22 @@ class BinaryCache:
         return True
 
     def __getitem__(self, key):
+        return self._read(key)
+
+    def restore_verified(self, key, *, sha256, size):
+        """Return cached bytes only when they match independent expected evidence.
+
+        The caller must obtain the expected digest and length from the
+        completed checkpoint, not from the cache frame. Missing entries
+        raise KeyError; inconsistent or corrupt entries raise IntegrityError.
+        No cache entry is repaired, replaced or silently accepted here.
+        """
+        _expected(sha256, size)
+        if sha256 is None or size is None:
+            raise ValueError("expected checkpoint size and sha256 are required")
+        return self._read(key, expected_sha256=sha256, expected_size=size)
+
+    def _read(self, key, *, expected_sha256=None, expected_size=None):
         path = self._path(key)
         if key not in self:
             raise KeyError(key)
@@ -713,6 +729,10 @@ class BinaryCache:
             magic, identity, size, digest = self._header.unpack(header)
             if magic != b"CCZ1" or identity.hex() != key or size > self.max_bytes:
                 raise IntegrityError("invalid binary cache header/key/size")
+            if expected_size is not None and size != expected_size:
+                raise IntegrityError("checkpoint size differs from expected evidence")
+            if expected_sha256 is not None and digest.hex() != expected_sha256:
+                raise IntegrityError("checkpoint sha256 differs from expected evidence")
             output = io.BytesIO()
             inflate_verified(source, output, size=size, sha256=digest.hex())
             return output.getvalue()
