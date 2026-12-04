@@ -70,9 +70,9 @@ class BinaryCacheTests(unittest.TestCase):
             original = path.read_bytes()
             # A valid self-consistent frame for the same key is not sufficient.
             cache[k] = b"altered! output"
+            replacement = path.read_bytes()
             with self.assertRaisesRegex(IntegrityError, "checkpoint sha256"):
                 restore()
-            replacement = path.read_bytes()
             self.assertEqual(path.read_bytes(), replacement)
             cache[k] = b"x"
             with self.assertRaisesRegex(IntegrityError, "checkpoint size"):
