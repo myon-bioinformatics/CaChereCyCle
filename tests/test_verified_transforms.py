@@ -5,8 +5,6 @@ import io
 import json
 import random
 import shutil
-import subprocess
-import sys
 import tarfile
 import tempfile
 import tracemalloc
@@ -17,6 +15,7 @@ from unittest.mock import patch
 
 import cacherecycle as CCCC
 from cacherecycle import IntegrityError
+from vendor.cli_args import run_cli
 
 
 class ArchiveTests(unittest.TestCase):
@@ -222,8 +221,7 @@ class ArchiveTests(unittest.TestCase):
         for args in (["archive", "pack", str(src), "--out", str(tar)],
                      ["archive", "list", str(tar)],
                      ["archive", "get", str(tar), src.name, "--out", str(self.root / "copy.txt")]):
-            result = subprocess.run([sys.executable, "-I", "-S", str(standalone), *args],
-                                    cwd=self.root, capture_output=True, text=True)
+            result = run_cli(standalone, *args, cwd=self.root, python_options=("-I", "-S"))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(result.stdout.strip())
         self.assertEqual((self.root / "copy.txt").read_bytes(), src.read_bytes())

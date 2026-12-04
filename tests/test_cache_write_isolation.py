@@ -3,7 +3,6 @@ import contextlib
 import os
 from pathlib import Path
 import stat
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cacherecycle as ccr
+from vendor.cli_args import Command, run_command
 
 
 OLD = b'old cached bytes'
@@ -152,9 +152,8 @@ with tempfile.TemporaryDirectory() as directory:
 '''
         for mask in (0o022, 0o027, 0o077):
             with self.subTest(mask=mask):
-                result = subprocess.run([sys.executable, '-S', '-c', code, str(mask)],
-                                        cwd=Path(ccr.__file__).parent,
-                                        capture_output=True, text=True, timeout=10)
+                result = run_command(Command((sys.executable, '-S', '-c', code, str(mask))),
+                                     cwd=Path(ccr.__file__).parent, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_temporary_name_collision_does_not_touch_existing_entry(self):

@@ -7,7 +7,6 @@ import io
 import json
 import os
 import struct
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,8 +17,8 @@ from threading import Barrier
 
 ROOT = Path(__file__).resolve().parents[1]
 
-from vendor.cli_args import run_cli
 sys.path.insert(0, str(ROOT))
+from vendor.cli_args import Command, run_cli, run_command_bytes
 
 import cacherecycle as ccr  # noqa: E402
 
@@ -312,7 +311,11 @@ class GuideRunTests(unittest.TestCase):
             (here / "favicon.png").write_bytes(ccr.get("CaChereCyCle.favicon"))
             for argv, expected in steps:
                 with self.subTest(command=" ".join(argv)):
-                    done = subprocess.run([sys.executable, "-S", "cacherecycle.py", *argv], cwd=here, capture_output=True, env=env)
+                    allowed = (1,) if expected and expected[0].startswith("❌") else (0,)
+                    done = run_command_bytes(
+                        Command((sys.executable, "-S", "cacherecycle.py", *argv)),
+                        cwd=here, env=env, allowed_codes=allowed,
+                    )
                     printed = (done.stdout + done.stderr).decode("utf-8").replace("\\", "/").strip().splitlines()
                     self.assertEqual(printed, expected)
 
