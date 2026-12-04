@@ -50,11 +50,7 @@ jobs:
           activate-environment: true
       - name: Standalone CLI help (never apt install)
         run: python -I -S ci/nano_apt.py --help
-      - name: Linux offline tests (never apt install)
-        id: stdlib
-        run: python -S -m unittest discover -s ci/tests -p test_nano_apt.py -v
-      - name: Publish native JUnit from the test suite
-        if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
+      - name: Run offline tests with native JUnit (never apt install)
         run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt.xml
       - name: Preserve raw JUnit (including failed tests)
         if: ${{ !cancelled() }}
@@ -91,11 +87,9 @@ jobs:
           version: "latest"
           python-version: "${{ matrix.python == '3.x' && '3' || matrix.python }}"
           activate-environment: true
-      - name: Test without site-packages (stdlib only)
-        id: stdlib
-        run: python -S -m unittest discover -s tests -v
-      - name: Publish native JUnit from the test suite
-        if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}
+      - name: Standalone CLI help without site-packages
+        run: python -I -S cacherecycle.py --help
+      - name: Run product tests with native JUnit
         run: uv run --no-project --python "${{ matrix.python == '3.x' && '3' || matrix.python }}" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml
       - name: Preserve raw JUnit (including failed tests)
         if: ${{ !cancelled() }}

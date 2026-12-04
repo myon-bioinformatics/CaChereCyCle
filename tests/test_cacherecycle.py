@@ -518,21 +518,23 @@ class SpellTests(Base):
 
 
 class SharedJUnitHandoffTests(unittest.TestCase):
-    def test_native_junit_keeps_stdlib_lanes_and_forwards_all_failures(self):
+    def test_native_junit_runs_each_suite_once_and_forwards_all_failures(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         for job_id, stop, stdlib, cmd, artifact, path in (
-            ("nano-apt", "actionlint", "python -S -m unittest discover -s ci/tests -p test_nano_apt.py -v",
+            ("nano-apt", "actionlint", "python -I -S ci/nano_apt.py --help",
              "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt.xml", "junit-nano-apt-py${{ matrix.python }}", "reports/nano-apt.xml"),
-            ("test", "node", "python -S -m unittest discover -s tests -v",
+            ("test", "node", "python -I -S cacherecycle.py --help",
              "uv run --no-project --python \"${{ matrix.python == '3.x' && '3' || matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-${{ matrix.os }}-py${{ matrix.python }}", "reports/junit.xml"),
         ):
             with self.subTest(job=job_id):
                 body = workflow.split(f"\n  {job_id}:\n", 1)[1].split(f"\n  {stop}:\n", 1)[0]
-                for expected in (stdlib, "id: stdlib", "if: ${{ !cancelled() && (steps.stdlib.outcome == 'success' || steps.stdlib.outcome == 'failure') }}", cmd,
+                for expected in (stdlib, cmd,
                                  "if: ${{ !cancelled() }}", f"name: {artifact}", f"path: {path}",
                                  "if-no-files-found: error", "retention-days: 14"):
                     self.assertIn(expected, body)
                 self.assertNotIn("continue-on-error: true", body)
+                self.assertNotIn("unittest discover", body)
+                self.assertEqual(body.count(cmd), 1)
         collector = workflow.split("\n  failure-identity:\n", 1)[1].split("\n  follow-main:\n", 1)[0]
         for expected in ("needs: [nano-apt, actionlint, test, node, python-result-parity]", "if: ${{ !cancelled() }}",
                          "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "commit-sha: ${{ github.sha }}",

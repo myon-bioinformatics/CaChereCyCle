@@ -56,7 +56,7 @@ class Fake:
         return subprocess.CompletedProcess(argv, self.apt_rc)
 
 
-class NanoAptTests(unittest.TestCase):
+class NanoAptFixture:
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -78,6 +78,8 @@ class NanoAptTests(unittest.TestCase):
             code = nano.main(args)
         return code, (json.loads(out.getvalue()) if out.getvalue() else None)
 
+
+class NanoAptTests(NanoAptFixture, unittest.TestCase):
     def test_parse_comments_pins_and_merge(self):
         a = self.lst("a.txt", "# runtime\n\ntzdata\nlibblas3=3.12.1-6\n")
         b = self.lst("b.txt", "tzdata=2025b-4\ngit\n")
@@ -597,33 +599,40 @@ class NanoAptTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("dpkg-query") and shutil.which("apt-get"), "needs Debian/Ubuntu")
     def test_real_dpkg_query_is_read_only(self):
-        have = self.lst("have.txt", "dpkg\n")
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.assertEqual(nano.main(["--list", have, "--install"]), 0)
-        self.assertEqual(json.loads(out.getvalue())["status"], "satisfied")
-        receipt = self.root / "real-receipt.json"
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.assertEqual(nano.main(["--list", have, "--receipt", str(receipt)]), 0)
-        saved = json.loads(receipt.read_text(encoding="utf-8"))
-        self.assertEqual(saved, json.loads(out.getvalue()))
-        self.assertIsNotNone(saved["before"]["dpkg"])
-        self.assertTrue(saved["os"].get("id"))
-        lack = self.lst("lack.txt", "dpkg\nnano-apt-no-such-package\n")
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.assertEqual(nano.main(["--list", lack]), 1)
-        self.assertEqual(json.loads(out.getvalue())["to_install"], ["nano-apt-no-such-package"])
+        real_run = subprocess.run
 
+        def readonly(argv, **kw):
+            if not argv[0].endswith('dpkg-query'):
+                raise RuntimeError('host mutation prohibited')
+            return real_run(argv, **kw)
+
+        with patch.object(nano.subprocess, 'run', readonly):
+            have = self.lst("have.txt", "dpkg\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(nano.main(["--list", have, "--install"]), 0)
+            self.assertEqual(json.loads(out.getvalue())["status"], "satisfied")
+            receipt = self.root / "real-receipt.json"
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(nano.main(["--list", have, "--receipt", str(receipt)]), 0)
+            saved = json.loads(receipt.read_text(encoding="utf-8"))
+            self.assertEqual(saved, json.loads(out.getvalue()))
+            self.assertIsNotNone(saved["before"]["dpkg"])
+            self.assertTrue(saved["os"].get("id"))
+            lack = self.lst("lack.txt", "dpkg\nnano-apt-no-such-package\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(nano.main(["--list", lack]), 1)
+            self.assertEqual(json.loads(out.getvalue())["to_install"], ["nano-apt-no-such-package"])
 
 # ═══ · nano apt adoption ═════════════════════════════════════════════════════════════════════════════════
 # Offline adoption experiment for Ironmate #203 at 77b4a584795c.
 #
-# Install commands are mocked; one guarded inherited observation runs real dpkg-query.
+# Install commands are mocked; the shared base suite guards its real dpkg-query observation.
 # Host apt and other mutating commands are prohibited.
 
-class AdoptionTests(NanoAptTests):
+class AdoptionTests(NanoAptFixture, unittest.TestCase):
     def groups(self):
         return [self.lst('fonts.txt', 'fonts-noto-cjk\n'),
                 self.lst('uno.txt', 'python3-uno\nlibreoffice-impress\n')]
@@ -689,14 +698,6 @@ class AdoptionTests(NanoAptTests):
         self.assertEqual((code, result['status']), (2, 'failed'))
         self.assertEqual(len(calls), 1)
 
-    def test_real_dpkg_query_is_read_only(self):
-        real_run = subprocess.run
-        def readonly(argv, **kw):
-            if not argv[0].endswith('dpkg-query'):
-                raise RuntimeError('host mutation prohibited')
-            return real_run(argv, **kw)
-        with patch.object(nano.subprocess, 'run', readonly):
-            super().test_real_dpkg_query_is_read_only()
 
 
 # ═══ · nano apt query failure ════════════════════════════════════════════════════════════════════════════
