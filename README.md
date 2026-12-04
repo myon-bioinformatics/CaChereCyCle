@@ -66,6 +66,7 @@ assert zlib.decompress(CCCC.unspell(text, 4096)) == raw
 
 - `verify_stream(source, sha256=..., size=..., destination=..., max_bytes=...)`：チャンク単位のSHA-256・容量照合。必要なら呼び出し側の一時領域へコピー。
 - `DeflateWriter(destination)` と `inflate_verified(source, destination, size=..., sha256=...)`：標準zlib形式。復元時は余剰・連結・破損ストリーム、容量とSHA不一致を拒否。キャッシュの寿命と公開は呼び出し側が管理。
+- `temporary_compressed()` / `temporary_tar()`：一時的なDEFLATE保存・復元と標準tar。既定8 MiBのspoolでメモリからファイルへ退避し、元の長さとSHA-256を検証してから復元ストリームを公開する。`spool_limit=0` は最初からディスク。
 - `archive_pack` / `archive_list` / `archive_get` / `archive_write`：通常tarの作成・一覧・安全な個別取り出し・バイナリsinkへの書き込み。tar自体は圧縮形式ではなく、本文照合には信頼済みSHAが必要。
 
 ```sh

@@ -590,6 +590,86 @@ _CHUNK = 1024 * 1024
 
 
 
+def _temporary_stream(spool_limit, directory):
+    if spool_limit == 0:
+        return tempfile.TemporaryFile(mode="w+b", dir=directory)
+    return tempfile.SpooledTemporaryFile(max_size=spool_limit, mode="w+b", dir=directory)
+
+
+class _TemporaryCompressed:
+    """Context-owned staging; the verified byte primitives own the codec."""
+
+    def __init__(self, stream, spool_limit, directory, max_bytes, level):
+        self._stream = stream
+        self._spool_limit, self._directory = spool_limit, directory
+        self._writer = DeflateWriter(stream, max_bytes=max_bytes, level=level)
+
+    def _check(self):
+        if self._stream.closed:
+            raise ValueError("temporary compressed cache is closed")
+
+    def write(self, data):
+        self._check()
+        return self._writer.write(data)
+
+    def _receipt(self):
+        self._check()
+        return self._writer.finish()
+
+    @property
+    def size(self):
+        return self._receipt()["bytes"]
+
+    @property
+    def sha256(self):
+        return self._receipt()["sha256"]
+
+    @property
+    def compressed_size(self):
+        return self._receipt()["compressed_bytes"]
+
+    @contextmanager
+    def restore(self):
+        """Expose a seekable stream only after complete verification."""
+        receipt = self._receipt()
+        self._stream.seek(0)
+        with _temporary_stream(self._spool_limit, self._directory) as restored:
+            inflate_verified(self._stream, restored, size=receipt["bytes"], sha256=receipt["sha256"])
+            restored.seek(0)
+            yield restored
+
+    def spell(self, kinds=4096):
+        self._receipt()
+        self._stream.seek(0)
+        return spell(self._stream.read(), kinds)
+
+
+@contextmanager
+def temporary_compressed(*, spool_limit=8 << 20, max_bytes=None, level=6, directory=None):
+    """Ephemeral verified DEFLATE, spooling both storage and restore.
+
+    Zero spool_limit uses disk immediately. Metadata seals the writer.
+    Sequential use only; spell conversion materializes the compressed bytes.
+    """
+    if type(spool_limit) is not int or spool_limit < 0:
+        raise ValueError("spool_limit must be a nonnegative integer")
+    with _temporary_stream(spool_limit, directory) as stream:
+        yield _TemporaryCompressed(stream, spool_limit, directory, max_bytes, level)
+
+
+@contextmanager
+def temporary_tar(source: Path, *, spool_limit=8 << 20, max_bytes=None, level=6, directory=None):
+    """Stream ordinary tar to a verified ephemeral compressed workspace."""
+    source = Path(source)
+    if source.is_dir() and Path(directory or tempfile.gettempdir()).resolve().is_relative_to(source.resolve()):
+        raise ValueError("temporary directory must not be inside archive source")
+    with temporary_compressed(spool_limit=spool_limit, max_bytes=max_bytes,
+                              level=level, directory=directory) as payload:
+        archive_write(source, payload)
+        _ = payload.size
+        yield payload
+
+
 class BinaryCache:
     """Local bytes cache keyed by a caller-supplied lowercase SHA-256.
 
