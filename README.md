@@ -214,3 +214,7 @@ key = sha256(b"source identity").hexdigest()
 cache[key] = b"original bytes"
 assert cache[key] == b"original bytes"
 ```
+
+## Python 配布物の収録検査（任意の専門機能）
+
+`cccclib/distribution.py` は生成済み wheel / sdist のファイル一覧を調べ、利用側が明示した必須パスの欠落と除外パターンへの違反を検出する。`python -I -S cccclib/distribution.py FILE.whl --require entry.py --require lib/schema.json --forbid 'docs/*' --forbid '*/README.md'`。チェックアウトまたは固定SHAの当該ファイル単体で利用可能。正常は0、契約不一致は1、不正アーカイブ・入力は2。sdistでは単一のルートを除く。wheelの`.data`と`.dist-info`は保持する。案件固有資料の除外は明示的に選ぶ。ビルドに必要なREADME・ライセンス・メタデータを一律に除外しない。メンバー一覧の検査であり、CRC・内容の完全性・インストール・実行成功は別の検査。コア `cacherecycle.py` は専門機能をimportしない。
