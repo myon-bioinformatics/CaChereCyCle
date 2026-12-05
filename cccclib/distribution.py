@@ -47,7 +47,8 @@ def distribution_members(path):
                         kind == stat.S_IFDIR and not member.is_dir()) or (
                         kind == stat.S_IFREG and member.is_dir()):
                     raise ValueError(f"unsupported wheel member: {member.filename}")
-                add(member.filename, member.is_dir())
+                # ZipInfo.filename can normalize separators or truncate at NUL.
+                add(member.orig_filename, member.is_dir())
         metadata = {name.rsplit('/', 1)[0] for name in files
                     if name.count('/') == 1 and name.endswith('.dist-info/WHEEL')}
         if len(metadata) != 1 or not all(

@@ -60,8 +60,19 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             distribution_members(self.sdist(['foreign/entry.py']))
 
+    def test_raw_wheel_member_names(self):
+        # The ZIP writer itself may normalize invalid names on Windows.
+        for invalid in (b'a\\b', b'a\x00b'):
+            with self.subTest(invalid=invalid):
+                path = self.wheel(['a/b'])
+                raw = path.read_bytes()
+                self.assertEqual(raw.count(b'a/b'), 2)
+                path.write_bytes(raw.replace(b'a/b', invalid))
+                with self.assertRaises(ValueError):
+                    distribution_members(path)
+
     def test_invalid_members_and_vacuous_contract(self):
-        for invalid in ['../escape.py', '/absolute.py', 'a/../b', 'a\\b']:
+        for invalid in ['../escape.py', '/absolute.py', 'a/../b']:
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 distribution_members(self.wheel([invalid]))
         with warnings.catch_warnings():
