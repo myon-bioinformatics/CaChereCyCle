@@ -48,7 +48,7 @@ class Fake:
                                                stdout="\n".join(lines) + "\n", stderr="")
         if kwargs.get("stderr") == subprocess.STDOUT:  # --log mode: apt output goes to the log file
             kwargs["stdout"].write(self.apt_output.get("update" if "update" in argv else "install", ""))
-        if "install" in argv and "--download-only" not in argv:
+        if "install" in argv and "--download-only" not in argv and "--simulate" not in argv:
             if self.apt_rc == 0:
                 for item in argv[argv.index("install") + 3:]:
                     name, _, version = item.partition("=")
@@ -130,6 +130,60 @@ class NanoAptTests(NanoAptFixture, unittest.TestCase):
         for _, kwargs in apt_calls:
             self.assertEqual(kwargs["env"]["DEBIAN_FRONTEND"], "noninteractive")
             self.assertEqual(set(kwargs["env"]), {"PATH", "DEBIAN_FRONTEND", "LANG"})
+
+    def test_no_remove_simulates_exact_transaction_before_guarded_install(self):
+        fake = Fake({"git": "1:2.0"})
+        listing = self.lst("a.txt", "git\nlibblas3=3.12.1-6\n")
+        code, result = self.call(["--list", listing, "--install", "--strict", "--no-remove"], fake)
+        self.assertEqual((code, result["status"]), (0, "installed"))
+        transaction = ["--no-remove", "install", "-y", "--no-install-recommends", "libblas3=3.12.1-6"]
+        self.assertEqual(result["executed"], [
+            apt("update"),
+            apt("--no-remove", "--simulate", *transaction[1:]),
+            apt(*transaction)])
+        self.assertEqual(result["packages"]["libblas3"]["installed"], "3.12.1-6")
+
+    def test_no_remove_rejected_simulation_never_installs(self):
+        class RejectSimulation(Fake):
+            def __call__(self, argv, **kwargs):
+                if "--simulate" in argv:
+                    self.calls.append((list(argv), kwargs))
+                    return subprocess.CompletedProcess(argv, 100)
+                return super().__call__(argv, **kwargs)
+        fake = RejectSimulation({})
+        code, result = self.call(["--list", self.lst("a.txt", "git\n"),
+                                  "--install", "--no-remove"], fake)
+        self.assertEqual((code, result["status"]), (3, "failed"))
+        self.assertEqual(result["executed"], [
+            apt("update"),
+            apt("--no-remove", "--simulate", "install", "-y", "--no-install-recommends", "git")])
+        self.assertEqual(fake.installed, {})
+
+    def test_no_remove_real_transaction_failure_is_not_success(self):
+        class RejectInstall(Fake):
+            def __call__(self, argv, **kwargs):
+                if "install" in argv and "--simulate" not in argv:
+                    self.calls.append((list(argv), kwargs))
+                    return subprocess.CompletedProcess(argv, 100)
+                return super().__call__(argv, **kwargs)
+        fake = RejectInstall({})
+        code, result = self.call(["--list", self.lst("a.txt", "git\n"),
+                                  "--install", "--no-remove"], fake)
+        self.assertEqual((code, result["status"]), (3, "failed"))
+        self.assertEqual(len(result["executed"]), 3)
+        self.assertIn("--no-remove", result["executed"][-1])
+        self.assertEqual(fake.installed, {})
+
+    def test_no_remove_already_satisfied_skips_apt(self):
+        code, result = self.call(["--list", self.lst("a.txt", "git\n"),
+                                  "--install", "--no-remove"], Fake({"git": "1:2.0"}))
+        self.assertEqual((code, result["status"], result["executed"]), (0, "satisfied", []))
+
+    def test_no_remove_requires_install(self):
+        for extra in ([], ["--download-only"]):
+            with self.subTest(extra=extra), self.assertRaises(SystemExit) as error:
+                nano.main(["--list", self.lst("a.txt", "git\n"), "--no-remove", *extra])
+            self.assertEqual(error.exception.code, 2)
 
     def test_failed_apt_stops_and_reports(self):
         fake = Fake({}, apt_rc=100)
