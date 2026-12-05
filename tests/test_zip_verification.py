@@ -52,13 +52,23 @@ class ZipVerificationTests(unittest.TestCase):
         link = zipfile.ZipInfo("link")
         link.create_system = 3
         link.external_attr = (stat.S_IFLNK | 0o777) << 16
-        for entries in ([("../a", b"x")], [("./a", b"x")], [("a\\b", b"x")],
+        for entries in ([("../a", b"x")], [("./a", b"x")],
                         [("a", b"x"), ("a", b"y")],
                         [("a", b"x"), ("a/b", b"y")], [(link, b"target")]):
             with self.subTest(entries=entries):
                 self.write(entries)
                 with self.assertRaises(IntegrityError):
                     self.verify()
+
+    def test_raw_backslash_name_rejected_on_all_hosts(self):
+        # ZipInfo normalizes backslashes on Windows while writing. Mutate the
+        # actual local and central filenames after writing, preserving length.
+        self.write([("a/b", b"x")])
+        raw = self.path.read_bytes()
+        self.assertEqual(raw.count(b"a/b"), 2)
+        self.path.write_bytes(raw.replace(b"a/b", b"a\\b"))
+        with self.assertRaises(IntegrityError):
+            self.verify()
 
     def test_crc_failure_even_with_new_archive_digest(self):
         self.write([("a", b"original-body")])
