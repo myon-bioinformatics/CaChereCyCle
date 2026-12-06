@@ -68,6 +68,7 @@ assert zlib.decompress(CCCC.unspell(text, 4096)) == raw
 - `DeflateWriter(destination)` と `inflate_verified(source, destination, size=..., sha256=...)`：標準zlib形式。復元時は余剰・連結・破損ストリーム、容量とSHA不一致を拒否。キャッシュの寿命と公開は呼び出し側が管理。
 - `temporary_compressed()` / `temporary_tar()`：一時的なDEFLATE保存・復元と標準tar。既定8 MiBのspoolでメモリからファイルへ退避し、元の長さとSHA-256を検証してから復元ストリームを公開する。`spool_limit=0` は最初からディスク。
 - `archive_pack` / `archive_list` / `archive_get` / `archive_write`：通常tarの作成・一覧・安全な個別取り出し・バイナリsinkへの書き込み。tar自体は圧縮形式ではなく、本文照合には信頼済みSHAが必要。
+- `records, data = archive_read_many(tar, names, max_bytes=...)`：一回の全メンバー走査で選択した本文と全regular memberのSHA-256・容量を返す。重複・欠落・不正名・不正TAR終端は拒否し、選択本文の合計容量を制限する。上限はTAR全体のI/O量やプロセスRSSではない。呼び出し側が私有の不変TARを渡し、返された全一覧を独立したmanifestと照合してから使う。単一の大きなメンバーをディスクへ取得する場合は既存の `archive_get` を使う。
 
 ```sh
 python cacherecycle.py archive pack data/ --out data.tar
