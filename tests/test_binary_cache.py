@@ -1,9 +1,15 @@
 import hashlib
+import json
+import os
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 
-from cacherecycle import BinaryCache, IntegrityError, measure_binary_cache
+from cacherecycle import (
+    BinaryCache, IntegrityError, archive_get, archive_list, archive_pack,
+    measure_binary_cache,
+)
 
 
 def key(name):
@@ -155,3 +161,142 @@ class BinaryCacheTests(unittest.TestCase):
             lambda case: measure_binary_cache(case[0], receipt=case[1],
                                               max_bytes=case[2])["total_bytes"], cases)
         self.assertTrue(report["passed"], report)
+
+
+# The corpus is a pinned upstream test-output snapshot, not a synthetic
+# compressibility example or a new production vendor dependency.
+_JSON_CORPUS_REPO = "myon-bioinformatics/TopOntoLogy"
+_JSON_CORPUS_COMMIT = "3f4e4573f5bda9b71d634d4ea5aa8613477cf656"
+_JSON_CORPUS = (
+    ("anomalies.json", 15916, "7c86cf474c3f112b831749e6f7478dbaff92b946"),
+    ("boundary.json", 8709, "c9ad6f6548a19a9b468e156527dc3bcc23514a04"),
+    ("compare.json", 6592, "4af0f8dace127481059facb6db67c59d8b6e7199"),
+    ("excluded.json", 28184, "8a1514d1238f461dce229f74f4b66d07cfd8c58d"),
+    ("impact.json", 8955, "55a9a2e12c6706680b455a7272c6196fd9513e50"),
+    ("series-locks.json", 46377, "9329ce52723982a91e8f38a754daeb9ce1aeafde"),
+    ("series.json", 14705, "2c56a3b1304aa5f55f24a38a9439b9f1dbf791ba"),
+    ("siblings-declared.json", 12001, "fbd59b9dff72be835ce0726a52cbc931959bedc7"),
+    ("siblings-deps.json", 5726, "7be865471180781caf5d7979fef7497c1eecbfe1"),
+    ("siblings-imports.json", 12708, "555dbb7165fc678363a402eb8287da17014bc3ed"),
+    ("summary.json", 3605, "962003c595e6922f55bc7be8158481a487259152"),
+    ("vendor-lock.json", 2210, "b7e2232bf3dd0a7b34ec1f11635b9d27d5db51e1"),
+)
+
+
+class RepositoryJsonBundleTests(unittest.TestCase):
+    def test_repository_json_bundle_exact_roundtrip(self):
+        checkout = os.environ.get("CCCC_JSON_CORPUS_ROOT")
+        if not checkout:
+            self.skipTest("set CCCC_JSON_CORPUS_ROOT to the pinned TopOntoLogy checkout")
+        source = Path(checkout) / "tests" / "expected"
+        self.assertEqual({p.name for p in source.glob("*.json")},
+                         {name for name, _, _ in _JSON_CORPUS})
+        parts, entries = {}, []
+        for name, size, blob in _JSON_CORPUS:
+            path = source / name
+            self.assertFalse(path.is_symlink())
+            raw = path.read_bytes()
+            self.assertEqual(len(raw), size)
+            # Compare the exact tracked blob, not a reserialized JSON value.
+            git_blob = hashlib.sha1(
+                b"blob " + str(size).encode("ascii") + b"\0" + raw,
+                usedforsecurity=False).hexdigest()
+            self.assertEqual(git_blob, blob, name)
+            json.loads(raw)
+            parts[name] = raw
+            entries.append({"name": name, "bytes": size,
+                            "sha256": hashlib.sha256(raw).hexdigest(),
+                            "git_blob_sha": blob})
+        self.assertEqual(sum(map(len, parts.values())), 165688)
+
+        def encode(receipt):
+            return (json.dumps(receipt, ensure_ascii=False, sort_keys=True,
+                               separators=(",", ":")) + "\n").encode("utf-8")
+
+        common = {"schema": "cccc-repository-json-candidate/1",
+                  "repository": _JSON_CORPUS_REPO, "commit": _JSON_CORPUS_COMMIT,
+                  "source_directory": "tests/expected", "members": entries}
+        raw_receipt = encode({**common, "storage": "raw"})
+        per_file_receipt = encode({**common, "storage": "per-file-ccz"})
+        per_file = measure_binary_cache(parts, receipt=per_file_receipt)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inputs = root / "input"
+            inputs.mkdir()
+            for name, raw in parts.items():
+                (inputs / name).write_bytes(raw)
+            tar_path = root / "expected.tar"
+            archived = archive_pack(inputs, tar_path)
+            self.assertEqual(archived["files"], len(parts))
+            self.assertEqual(archived["bytes"], 165688)
+            tar_bytes = tar_path.read_bytes()
+            tar_sha = archived["sha256"]
+            cache = BinaryCache(root / "cache")
+            cache[tar_sha] = tar_bytes
+            candidate = root / "cache" / (tar_sha + ".ccz")
+            compressed = candidate.read_bytes()
+            restored_tar = root / "restored.tar"
+            restored_tar.write_bytes(cache.restore_verified(
+                tar_sha, sha256=tar_sha, size=len(tar_bytes)))
+            self.assertEqual(restored_tar.read_bytes(), tar_bytes)
+            self.assertEqual(sorted(archive_list(restored_tar), key=lambda item: item["name"]),
+                             sorted([{key: row[key] for key in ("name", "bytes", "sha256")}
+                                     for row in entries], key=lambda item: item["name"]))
+            restored = root / "restored"
+            restored.mkdir()
+            for row in entries:
+                destination = restored / row["name"]
+                archive_get(restored_tar, row["name"], destination,
+                            sha256=row["sha256"], archive_sha256=tar_sha,
+                            max_bytes=row["bytes"])
+                self.assertEqual(destination.read_bytes(), parts[row["name"]])
+                self.assertEqual((source / row["name"]).read_bytes(), parts[row["name"]])
+
+            # An independently supplied receipt must reject wrong identity
+            # and same-key truncated streams, never silently repair them.
+            with self.assertRaises(IntegrityError):
+                cache.restore_verified(tar_sha, sha256="0" * 64, size=len(tar_bytes))
+            with self.assertRaises(IntegrityError):
+                cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes) + 1)
+            candidate.write_bytes(compressed[:-1])
+            with self.assertRaises(IntegrityError):
+                cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes))
+            candidate.write_bytes(compressed)
+            self.assertEqual(cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes)),
+                             tar_bytes)
+
+            bundle_receipt = encode({**common, "storage": "single-tar-ccz",
+                                     "archive": {"bytes": len(tar_bytes), "sha256": tar_sha},
+                                     "file": {"name": candidate.name, "bytes": len(compressed),
+                                              "sha256": hashlib.sha256(compressed).hexdigest()}})
+            raw_total = sum(map(len, parts.values())) + len(raw_receipt)
+            bundle_total = len(compressed) + len(bundle_receipt)
+            self.assertLess(bundle_total, raw_total)
+            report = {
+                "schema": "cccc-repository-json-measurement/1",
+                "source_files": len(parts), "source_bytes": archived["bytes"],
+                "repository": _JSON_CORPUS_REPO, "commit": _JSON_CORPUS_COMMIT,
+                "raw": {"files": len(parts) + 1, "payload_bytes": archived["bytes"],
+                        "receipt_bytes": len(raw_receipt), "total_bytes": raw_total},
+                "per_file_ccz": {"files": per_file["unique_files"] + 1,
+                                 "payload_bytes": per_file["ccz_bytes"],
+                                 "receipt_bytes": per_file["receipt_bytes"],
+                                 "total_bytes": per_file["total_bytes"]},
+                "single_tar_ccz": {"files": 2, "payload_bytes": len(compressed),
+                                   "receipt_bytes": len(bundle_receipt),
+                                   "total_bytes": bundle_total},
+                "exact_roundtrip": True,
+                "corruption_rejected": True,
+                "research_report_excluded_from_storage_totals": True,
+            }
+            report["selected"] = min(("raw", "per_file_ccz", "single_tar_ccz"),
+                                     key=lambda name: report[name]["total_bytes"])
+            output = os.environ.get("CCCC_JSON_CORPUS_REPORT_DIR")
+            if output:
+                destination = Path(output)
+                destination.mkdir(parents=True)
+                shutil.copyfile(candidate, destination / candidate.name)
+                (destination / "manifest.json").write_bytes(bundle_receipt)
+                (destination / "measurement.json").write_bytes(encode(report))
+            print(json.dumps(report, ensure_ascii=False, sort_keys=True))
