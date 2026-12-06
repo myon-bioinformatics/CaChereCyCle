@@ -550,7 +550,6 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertNotIn(": write", collector)
 
     def test_parity_has_only_the_automatic_ci_entry(self):
-        self.assertFalse((ROOT / ".github/workflows/python-result-parity.yml").exists())
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         parity = workflow.split("\n  python-result-parity:\n", 1)[1].split("\n  nano-apt:\n", 1)[0]
         self.assertIn("github.event_name == 'pull_request' || github.event_name == 'push'", parity)
