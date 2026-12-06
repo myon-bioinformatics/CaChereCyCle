@@ -7,7 +7,6 @@ import random
 import shutil
 import tarfile
 import tempfile
-import tracemalloc
 import unittest
 import zlib
 from pathlib import Path
@@ -15,7 +14,11 @@ from unittest.mock import patch
 
 import cacherecycle as CCCC
 from cacherecycle import IntegrityError
-from vendor.cli_args import run_cli
+from vendor.cli_args import load_vendored, run_cli
+
+resource_probe = load_vendored(
+    "cccc_test_xprobe", Path(__file__).resolve().parents[1] / "vendor/xprobe.py"
+).resource_probe
 
 
 class ArchiveTests(unittest.TestCase):
@@ -39,28 +42,30 @@ class ArchiveTests(unittest.TestCase):
         (root / "nested" / "genome.fasta").write_bytes(data)
         (root / "日本語.txt").write_bytes(text)
         tar = self.root / "sample.tar"
-        tracemalloc.start()
-        try:
-            result = CCCC.archive_pack(root, tar)
-            _, peak = tracemalloc.get_traced_memory()
-        finally:
-            tracemalloc.stop()
-        self.assertEqual((result["files"], result["bytes"]), (2, len(data)+len(text)))
-        self.assertLess(peak, 6 << 20)
-        with tar.open("rb") as stream:
-            self.assertEqual(hashlib.file_digest(stream, "sha256").hexdigest(), result["sha256"])
-        with tarfile.open(tar, "r:") as archive:
-            members = archive.getmembers()
-            self.assertEqual({m.name for m in members}, {"nested/genome.fasta", "日本語.txt"})
-            self.assertTrue(all(m.isfile() and m.mtime == 0 and m.mode == 0o644 for m in members))
-        index = CCCC.archive_list(tar)
-        self.assertEqual({e["name"] for e in index}, {"nested/genome.fasta", "日本語.txt"})
-        digest = hashlib.sha256(data).hexdigest()
-        self.assertEqual(next(e for e in index if e["name"] == "nested/genome.fasta")["sha256"], digest)
-        out = self.root / "restored.fasta"
-        self.assertEqual(CCCC.archive_get(tar, "nested/genome.fasta", out, sha256=digest,
-                                          archive_sha256=result["sha256"])["bytes"], len(data))
-        self.assertEqual(out.read_bytes(), data)
+        def check(result):
+            self.assertEqual((result["files"], result["bytes"]), (2, len(data)+len(text)))
+            with tar.open("rb") as stream:
+                self.assertEqual(hashlib.file_digest(stream, "sha256").hexdigest(), result["sha256"])
+            with tarfile.open(tar, "r:") as archive:
+                members = archive.getmembers()
+                self.assertEqual({m.name for m in members}, {"nested/genome.fasta", "日本語.txt"})
+                self.assertTrue(all(m.isfile() and m.mtime == 0 and m.mode == 0o644 for m in members))
+            index = CCCC.archive_list(tar)
+            self.assertEqual({e["name"] for e in index}, {"nested/genome.fasta", "日本語.txt"})
+            digest = hashlib.sha256(data).hexdigest()
+            self.assertEqual(next(e for e in index if e["name"] == "nested/genome.fasta")["sha256"], digest)
+            out = self.root / "restored.fasta"
+            self.assertEqual(CCCC.archive_get(tar, "nested/genome.fasta", out, sha256=digest,
+                                              archive_sha256=result["sha256"])["bytes"], len(data))
+            self.assertEqual(out.read_bytes(), data)
+            return True
+
+        receipt = resource_probe(
+            lambda: CCCC.archive_pack(root, tar),
+            check=check, input_bytes=len(data) + len(text),
+            max_peak_bytes=(6 << 20) - 1,
+        )
+        self.assertTrue(receipt["passed"], receipt)
 
     def invoke(self, args):
         stdout, stderr = io.StringIO(), io.StringIO()
