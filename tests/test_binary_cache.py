@@ -102,6 +102,102 @@ class BinaryCacheTests(unittest.TestCase):
             self.assertEqual(cache.restore_verified(
                 k, sha256=hashlib.sha256(b"").hexdigest(), size=0), b"")
 
+    def test_checkpoint_observation_survives_declared_source_relocation(self):
+        import sys
+        from vendor.cli_args import Command, load_vendored, run_command_bytes
+
+        root = Path(__file__).resolve().parents[1]
+        probe = load_vendored("cccc_checkpoint_relocation_xprobe", root / "vendor/xprobe.py")
+        source = root / "cacherecycle.py"
+        original = source.read_bytes()
+        # Keep the public API, independent receipt, and on-disk CCZ format fixed.
+        # A single execution supplies all the checkpoint observations.
+        script = """
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import sys
+
+source = Path(sys.argv[1])
+api = runpy.run_path(str(source), run_name=source.stem)
+cache = api["BinaryCache"](Path("cache"), max_bytes=64)
+error = api["IntegrityError"]
+key = hashlib.sha256(b"declared checkpoint").hexdigest()
+data = b"expected output"
+digest = hashlib.sha256(data).hexdigest()
+def restore():
+    return cache.restore_verified(key, sha256=digest, size=len(data))
+try:
+    restore()
+except KeyError:
+    missing_rejected = True
+else:
+    raise AssertionError("missing checkpoint accepted")
+cache[key] = data
+assert restore() == data
+path = Path("cache") / (key + ".ccz")
+frame = path.read_bytes()
+cache[key] = b"altered! output"
+replacement = path.read_bytes()
+try:
+    restore()
+except error:
+    assert path.read_bytes() == replacement
+else:
+    raise AssertionError("same-key replacement accepted")
+path.write_bytes(frame[:-1])
+try:
+    restore()
+except error:
+    assert path.read_bytes() == frame[:-1]
+else:
+    raise AssertionError("truncated frame accepted")
+path.write_bytes(frame)
+assert restore() == data
+assert path.read_bytes() == frame
+print(json.dumps({"missing_rejected": missing_rejected,
+                  "replacement_rejected": True, "truncation_rejected": True,
+                  "restored_sha256": digest,
+                  "frame_sha256": hashlib.sha256(frame).hexdigest()},
+                 sort_keys=True))
+"""
+        for label, options in (
+            ("placement", {}),
+            ("placement-and-private-name", {
+                "python_renames": {"cacherecycle.py": {"_write_cache": "_write_cache_probe"}}}),
+        ):
+            with self.subTest(case=label):
+                observations = []
+
+                def observe(workspace, placements):
+                    cwd = workspace / "isolated-cwd"
+                    cwd.mkdir()
+                    env = {name: os.environ[name] for name in ("SYSTEMROOT", "WINDIR")
+                           if name in os.environ}
+                    env.update({name: str(cwd) for name in ("TMP", "TEMP", "TMPDIR")})
+                    result = run_command_bytes(
+                        Command((sys.executable, "-I", "-S", "-B", "-c", script,
+                                 str(placements["cacherecycle.py"]))),
+                        cwd=cwd, env=env, timeout=20, max_output_bytes=16384)
+                    observations.append(json.loads(result.stdout))
+                    return result.stdout
+
+                report = probe.relocation_probe(
+                    root, {"cacherecycle.py": "moved/renamed_cache.py"},
+                    observe=observe, **options)
+                self.assertEqual(report["status"], "pass", report)
+                self.assertTrue(report["candidate_attempted"], report)
+                self.assertEqual(report["mutation_plan"]["relative_paths_changed"], 1)
+                self.assertEqual(report["mutation_plan"]["contents_changed"], int(bool(options)))
+                self.assertEqual(len(observations), 2)
+                self.assertEqual(observations[0], observations[1])
+                self.assertEqual(observations[0]["restored_sha256"],
+                                 hashlib.sha256(b"expected output").hexdigest())
+                for field in ("missing_rejected", "replacement_rejected", "truncation_rejected"):
+                    self.assertIs(observations[0][field], True)
+                self.assertEqual(source.read_bytes(), original)
+
     def test_measure_candidate_complete_storage_and_deduplication(self):
         a, b = b"repeat" * 128, b"\x00\x01"
         receipt = b'{"roles":["first","again","last"]}\n'
