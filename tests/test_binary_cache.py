@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from cacherecycle import (
-    BinaryCache, IntegrityError, archive_get, archive_list, archive_pack,
+    BinaryCache, IntegrityError, archive_pack, archive_read_many,
     measure_binary_cache,
 )
 
@@ -336,18 +336,13 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             restored_tar.write_bytes(cache.restore_verified(
                 tar_sha, sha256=tar_sha, size=len(tar_bytes)))
             self.assertEqual(restored_tar.read_bytes(), tar_bytes)
-            self.assertEqual(sorted(archive_list(restored_tar), key=lambda item: item["name"]),
+            records, restored = archive_read_many(restored_tar, parts, max_bytes=165688)
+            self.assertEqual(sorted(records, key=lambda item: item["name"]),
                              sorted([{key: row[key] for key in ("name", "bytes", "sha256")}
                                      for row in entries], key=lambda item: item["name"]))
-            restored = root / "restored"
-            restored.mkdir()
+            self.assertEqual(restored, parts)
             for row in entries:
-                destination = restored / row["name"]
-                archive_get(restored_tar, row["name"], destination,
-                            sha256=row["sha256"], archive_sha256=tar_sha,
-                            max_bytes=row["bytes"])
-                self.assertEqual(destination.read_bytes(), parts[row["name"]])
-                self.assertEqual((source / row["name"]).read_bytes(), parts[row["name"]])
+                self.assertEqual((source / row["name"]).read_bytes(), restored[row["name"]])
 
             # An independently supplied receipt must reject wrong identity
             # and same-key truncated streams, never silently repair them.

@@ -34,6 +34,44 @@ class ArchiveTests(unittest.TestCase):
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
 
+    def test_batch_single_scan_and_full_inventory(self):
+        tar = self.root / "batch.tar"
+        self.tar(tar, [("a.json", b"{}\n"), ("b.json", b"[1]\n"), ("empty", b""), ("other", b"x")])
+        expected = CCCC.archive_list(tar)
+        with patch.object(CCCC, "_scan", wraps=CCCC._scan) as scan:
+            records, values = CCCC.archive_read_many(tar, ("a.json", "b.json", "empty"), max_bytes=7)
+        self.assertEqual(scan.call_count, 1)
+        self.assertEqual(records, expected)
+        self.assertEqual(values, {"a.json": b"{}\n", "b.json": b"[1]\n", "empty": b""})
+        self.assertEqual(records[-1]["sha256"], hashlib.sha256(b"x").hexdigest())
+        with self.assertRaises(IntegrityError):
+            CCCC.archive_read_many(tar, ("a.json", "b.json"), max_bytes=6)
+        self.assertEqual(CCCC.archive_read_many(tar, ("empty",), max_bytes=0)[1], {"empty": b""})
+        # Independent receipts, not just valid TAR headers, establish identity.
+        with tarfile.open(tar, "r:") as archive:
+            offset = archive.getmember("other").offset_data
+        modified = bytearray(tar.read_bytes())
+        modified[offset] ^= 1
+        tar.write_bytes(modified)
+        after, unchanged = CCCC.archive_read_many(tar, ("a.json", "b.json", "empty"), max_bytes=7)
+        self.assertEqual(unchanged, values)
+        self.assertNotEqual(after, records)
+        self.assertEqual(after[:-1], records[:-1])
+
+    def test_batch_selection_rejects_invalid_requests(self):
+        tar = self.root / "batch.tar"
+        self.tar(tar, [("a.json", b"{}\n")])
+        for members in (("absent",), ("a.json", "./a.json"), ("../a.json",)):
+            with self.subTest(members=members), self.assertRaises(IntegrityError):
+                CCCC.archive_read_many(tar, members, max_bytes=100)
+        for limit in (-1, True, None):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                CCCC.archive_read_many(tar, ("a.json",), max_bytes=limit)
+        with self.assertRaises(ValueError):
+            CCCC.archive_read_many(tar, (), max_bytes=100)
+        with self.assertRaises(TypeError):
+            CCCC.archive_read_many(tar, "a.json", max_bytes=100)
+
     def test_binary_round_trip_is_streamed(self):
         root = self.root / "input"
         (root / "nested").mkdir(parents=True)
@@ -103,6 +141,8 @@ class ArchiveTests(unittest.TestCase):
                 self.tar(tar, [("ok.txt", b"ok"), (name, b"ok")])
                 with self.assertRaises(IntegrityError):
                     CCCC.archive_list(tar)
+                with self.assertRaises(IntegrityError):
+                    CCCC.archive_read_many(tar, ("ok.txt",), max_bytes=2)
                 out = self.root / "output.txt"
                 with self.assertRaises(IntegrityError):
                     CCCC.archive_get(tar, "ok.txt", out)
@@ -121,6 +161,8 @@ class ArchiveTests(unittest.TestCase):
                     unsafe.type, unsafe.linkname = kind, "../escape"
                     archive.addfile(unsafe)
                 out = self.root / "out"
+                with self.assertRaisesRegex(IntegrityError, "non-regular"):
+                    CCCC.archive_read_many(tar, ("ok.txt",), max_bytes=2)
                 with self.assertRaisesRegex(IntegrityError, "non-regular"):
                     CCCC.archive_get(tar, "ok.txt", out)
                 self.assertFalse(out.exists())
@@ -152,6 +194,10 @@ class ArchiveTests(unittest.TestCase):
         unterminated.write_bytes(raw[:offset+((5000+511)//512)*512])
         with self.assertRaisesRegex(IntegrityError, "end markers"):
             CCCC.archive_list(unterminated)
+        for path, name in ((duplicate, "name.txt"), (truncated, "target"),
+                           (damaged, "target"), (appended, "target"), (unterminated, "target")):
+            with self.subTest(path=path.name), self.assertRaises(IntegrityError):
+                CCCC.archive_read_many(path, (name,), max_bytes=5000)
 
     def test_trusted_hash_detects_same_length_tampering(self):
         source = self.root / "original"

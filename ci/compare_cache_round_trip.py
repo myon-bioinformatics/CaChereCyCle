@@ -8,7 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cacherecycle import BinaryCache, IntegrityError, main as cache_cli, put, sync
+from cacherecycle import BinaryCache, IntegrityError, archive_pack, archive_read_many, main as cache_cli, put, sync
 
 
 def checkpoint_relocation(root, output):
@@ -80,6 +80,29 @@ def checkpoint_relocation(root, output):
                    sort_keys=True, ensure_ascii=True) + "\n", encoding="utf-8")
 
 
+def archive_batch_round_trip(root, output):
+    """Compare actual batch bytes and full inventory across supported Python versions."""
+    source = root / "batch"
+    source.mkdir()
+    expected = {"日本語.json": '{"text":"日本語"}\n'.encode("utf-8"), "empty.json": b"", "other": b"\x00\xff"}
+    for name, data in expected.items():
+        (source / name).write_bytes(data)
+    tar = root / "batch.tar"
+    archive_pack(source, tar)
+    selected = ("日本語.json", "empty.json")
+    records, restored = archive_read_many(tar, selected, max_bytes=len(expected[selected[0]]))
+    if restored != {name: expected[name] for name in selected}:
+        raise RuntimeError("batch restore differs")
+    if {row["name"]: (row["bytes"], row["sha256"]) for row in records} != {
+        name: (len(data), hashlib.sha256(data).hexdigest()) for name, data in expected.items()
+    }:
+        raise RuntimeError("batch inventory differs")
+    for name, data in restored.items():
+        (output / name).write_bytes(data)
+    (output / "batch-inventory.json").write_text(
+        json.dumps(records, sort_keys=True, ensure_ascii=True) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="Directory for restored files")
@@ -102,6 +125,7 @@ def main():
         if restored.read_bytes() != document:
             raise RuntimeError("restored Markdown differs from the original bytes")
         checkpoint_relocation(Path(temporary), args.output)
+        archive_batch_round_trip(Path(temporary), args.output)
 
     return cache_cli(["ls", "Aoi.", "--mime", "image/png"])
 
