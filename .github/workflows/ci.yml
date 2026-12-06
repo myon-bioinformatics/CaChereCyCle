@@ -94,7 +94,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/TopOntoLogy
-          ref: 3f4e4573f5bda9b71d634d4ea5aa8613477cf656
+          ref: 3f4e4573f5bda9b71d634d4ea5aa8613477cf656  # 📌 JSON corpus snapshot (_JSON_CORPUS_COMMIT in tests/test_binary_cache.py)
           path: .measurement/topontology
           sparse-checkout: /tests/expected/
           sparse-checkout-cone-mode: false
