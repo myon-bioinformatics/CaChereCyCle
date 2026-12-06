@@ -218,3 +218,31 @@ assert cache[key] == b"original bytes"
 ## Python 配布物の収録検査（任意の専門機能）
 
 `cccclib/distribution.py` は生成済み wheel / sdist のファイル一覧を調べ、利用側が明示した必須パスの欠落と除外パターンへの違反を検出する。`python -I -S cccclib/distribution.py FILE.whl --require entry.py --require lib/schema.json --forbid 'docs/*' --forbid '*/README.md'`。チェックアウトまたは固定SHAの当該ファイル単体で利用可能。正常は0、契約不一致は1、不正アーカイブ・入力は2。sdistでは単一のルートを除く。wheelの`.data`と`.dist-info`は保持する。案件固有資料の除外は明示的に選ぶ。ビルドに必要なREADME・ライセンス・メタデータを一律に除外しない。メンバー一覧の検査であり、CRC・内容の完全性・インストール・実行成功は別の検査。コア `cacherecycle.py` は専門機能をimportしない。
+
+### Actual CCZ candidate sizing
+
+`measure_binary_cache(parts, receipt=b"", max_bytes=16*1024*1024)` measures
+one nonempty mapping of role names to byte payloads in a fresh private
+content-addressed `BinaryCache`. It writes complete CCZ files, restores and
+checks each role against the original bytes, counts duplicate digests once
+in physical file lengths, writes the supplied raw receipt and returns
+`parts`, `logical_bytes`, `unique_files`, `ccz_bytes`, `receipt_bytes` and
+`total_bytes`. Per-role lengths may repeat; use the aggregate rather than
+summing per-role CCZ lengths. Logical inputs including duplicates and receipt
+must fit the explicit limit (at most 4096 roles). Staging is removed before
+return. No caller cache is read or changed. Results measure file byte lengths,
+not allocation blocks, archive framing, a persistent receipt format, or timing.
+The caller owns role/order binding, independently trusted identities, scientific
+or application semantics, and candidate selection. Compare identical logical
+outputs including all external receipt costs; keep the original on ties if
+that is the caller's policy.
+
+A local offline comparison on SSIS 3KMD run 47324484656 / artifact 15834983015
+using the existing provider functions and this candidate helper measured
+261616 B raw manifest, 84645 B whole manifest CCZ, 78667 B split TNR1 and
+74020 B dictionary TNR1/TNB1, each including the same original coordinate
+CCZ and a role-bound receipt with source and coordinate SHA-256. All restored
+the original manifest bytes. For repeated signed zeros, dictionary CCZ payload
+alone was smaller, but adding the actual binding receipt reversed the decision.
+The experiment uses the merged TalkCompress numeric codec and CCCC excerpts;
+the full provider CI is the independent regression gate.
