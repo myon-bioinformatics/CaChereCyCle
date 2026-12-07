@@ -160,6 +160,42 @@ Python 3.12+（✅ 3.12 は SHA 照合で確認済み ／ 🧪 実装とテス�
 names the deletion phase may remove, and why repeating a successful request
 does not delete current outputs. Real-file tests connect the model to `sync`.
 
+## 共用ブラウザ資産：Tone.js
+
+Tone.js の合成エンジンと各依存パッケージの所有者・ライセンスを保ったまま、
+[MAKIMONO の固定ビルダー](https://github.com/myon-bioinformatics/MAKIMONO/tree/cd7a07627787fd57957aef7364d4e87da3b1a608/tools/build/browser-modules)
+が生成した 3 ファイルを既存の `store.jsonl` に保持する。
+MAKIMONO は生成、CCCC はバイト列の保管と復元、PSWB は HTML とプレイヤー、
+Ironmate は楽曲計画を担当する。公開先では元のファイル名を維持する。
+
+| Asset ID | 復元するファイル | Bytes |
+| --- | --- | ---: |
+| `Tone.js.studio` | `tone-studio.min.js` | 215741 |
+| `Tone.js.studio-license` | `tone-studio.LICENSE.txt` | 5204 |
+| `Tone.js.studio-build` | `tone-studio.build.json` | 682 |
+
+採用元は [MAKIMONO main CI 47756120191](https://github.com/myon-bioinformatics/MAKIMONO/actions/runs/47756120191)
+（commit `cd7a07627787fd57957aef7364d4e87da3b1a608`、artifact `16032486372`）。
+Tone 15.1.22 / esbuild 0.25.12 / Node 26.13.1 と元の npm lock SHA-256 は
+そのままの生成記録に残る。JS の SHA-256 は
+`d6eea9d4b052d1cdb3117ba1e92f7d8887d0c871a4e38420d261b2365e25c215`。
+LICENSE は Tone と同梱された 4 依存パッケージの通知全文を保持する。
+JS と LICENSE は移管前の [PSWB 実音声 CI](https://github.com/myon-bioinformatics/PySaiyanWeBoo/actions/runs/47758330693)
+と [Portfolio Pages](https://github.com/myon-bioinformatics/myon-bioinformatics.github.io/actions/runs/47744393331)
+の成果物ともバイト一致を確認した。
+
+```sh
+python -S cacherecycle.py sync --cache build/site/vendor \
+  tone-studio.min.js=Tone.js.studio \
+  tone-studio.LICENSE.txt=Tone.js.studio-license \
+  tone-studio.build.json=Tone.js.studio-build
+```
+
+利用側はレビュー済み CCCC commit の `cacherecycle.py` と `store.jsonl` を取得し、
+この既存 CLI で復元する。復元に npm/Node は不要。更新は MAKIMONO の生成・検証、
+この 3 資産の採用、利用側の CCCC commit 更新と実音声検証を順に行う。
+このストアは上流のソースリポジトリや原本ライセンスを置き換えない。
+
 ## 🎞️ Demo
 
 ![CaChereCyCle の利用ガイド: put / ls / get / sync / drop のそのままの出力、サイズ展開の実物、機能全一覧、スマホ幅](docs/evidence/browser.gif)
