@@ -89,22 +89,22 @@ jobs:
           activate-environment: true
       - name: Standalone CLI help without site-packages
         run: python -I -S cacherecycle.py --help
-      - name: Checkout pinned TopOntoLogy JSON measurement input
+      - name: Checkout TopOntoLogy JSON measurement input (main)
         if: matrix.os == 'ubuntu-latest'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/TopOntoLogy
-          ref: 3f4e4573f5bda9b71d634d4ea5aa8613477cf656  # 📌 JSON corpus snapshot (_JSON_CORPUS_COMMIT in tests/test_binary_cache.py)
+          ref: main
           path: .measurement/topontology
           sparse-checkout: /tests/expected/
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: Checkout pinned OnTautoLogy JSON measurement input
+      - name: Checkout OnTautoLogy JSON measurement input (main)
         if: matrix.os == 'ubuntu-latest'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/OnTautoLogy
-          ref: 5c4f172b1004f92e7d18c3c168f0c36c4c4fdde9  # 📌 _ONTAUTOLOGY_CORPUS_COMMIT
+          ref: main
           path: .measurement/ontautology
           sparse-checkout: /examples/*.json
           sparse-checkout-cone-mode: false

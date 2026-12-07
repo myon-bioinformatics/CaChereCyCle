@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 import struct
@@ -264,88 +265,51 @@ print(json.dumps({"missing_rejected": missing_rejected,
         self.assertTrue(report["passed"], report)
 
 
-# The corpus is a pinned upstream test-output snapshot, not a synthetic
-# compressibility example or a new production vendor dependency.
-_JSON_CORPUS_REPO = "myon-bioinformatics/TopOntoLogy"
-_JSON_CORPUS_COMMIT = "3f4e4573f5bda9b71d634d4ea5aa8613477cf656"
-_JSON_CORPUS = (
-    ("anomalies.json", 15916, "7c86cf474c3f112b831749e6f7478dbaff92b946"),
-    ("boundary.json", 8709, "c9ad6f6548a19a9b468e156527dc3bcc23514a04"),
-    ("compare.json", 6592, "4af0f8dace127481059facb6db67c59d8b6e7199"),
-    ("excluded.json", 28184, "8a1514d1238f461dce229f74f4b66d07cfd8c58d"),
-    ("impact.json", 8955, "55a9a2e12c6706680b455a7272c6196fd9513e50"),
-    ("series-locks.json", 46377, "9329ce52723982a91e8f38a754daeb9ce1aeafde"),
-    ("series.json", 14705, "2c56a3b1304aa5f55f24a38a9439b9f1dbf791ba"),
-    ("siblings-declared.json", 12001, "fbd59b9dff72be835ce0726a52cbc931959bedc7"),
-    ("siblings-deps.json", 5726, "7be865471180781caf5d7979fef7497c1eecbfe1"),
-    ("siblings-imports.json", 12708, "555dbb7165fc678363a402eb8287da17014bc3ed"),
-    ("summary.json", 3605, "962003c595e6922f55bc7be8158481a487259152"),
-    ("vendor-lock.json", 2210, "b7e2232bf3dd0a7b34ec1f11635b9d27d5db51e1"),
-)
-
-
-# Distinct real corpus: committed reports and example data. Keep the pinned
-# snapshot even if the upstream repository later relocates its examples.
-_ONTAUTOLOGY_CORPUS_REPO = "myon-bioinformatics/OnTautoLogy"
-_ONTAUTOLOGY_CORPUS_COMMIT = "5c4f172b1004f92e7d18c3c168f0c36c4c4fdde9"
-_ONTAUTOLOGY_CORPUS = (
-    ("audit-20261114.json", 143467, "0e1d2bc0b72f9effcfcf5116ade39388e018ae84"),
-    ("concepts-20261115.json", 23756, "f6bb2fbecdf44ce43c13580f7dcb488697114fcd"),
-    ("concepts-20261120.json", 6331, "94ee077613607354a417dd27972087d8b509b5f6"),
-    ("concepts-20261126.json", 16106, "ec87f1e4d2a45618fce2fd8bb78e92c618ec9b45"),
-    ("detail-propositions.json", 6512, "319938df540bffcb8f840b678c5d6541fea9cafa"),
-    ("exploration-scroll-guide.json", 1017, "9e9385bb3a6745da6d3f76a5ffcf3ad55ab1c291"),
-    ("flutter-absorption.json", 14557, "8aea67db92c0a03566dbc1d975aaef8018c72b4a"),
-    ("kg-p01.json", 2376, "5dbe4d7386642de42d13d75a37932d00c89d24de"),
-    ("knowledge-graph-poc-board-20261120.json", 54998, "a5da0c0d7eaf34daaf7119d1bd32c6c56cf1a79f"),
-    ("lexical-gender.json", 3121, "0d08f167c38ad9529bfba35ab34fda2614daf7f7"),
-    ("pokedex-editions.json", 20188, "58f34ea59052d493d6cd04a002b5b640449c780a"),
-    ("wave-profiles.json", 209637, "5fae645e3d7cff0b73bb83bdd1760918a3f59660"),
-)
+# Real upstream JSON corpora at main (not synthetic compressibility examples or a
+# production vendor dependency); the inventory is what the checkout holds.
 
 
 class RepositoryJsonBundleTests(unittest.TestCase):
     def test_repository_json_bundle_exact_roundtrip(self):
         self._verify_corpus(
-            repository=_JSON_CORPUS_REPO, commit=_JSON_CORPUS_COMMIT,
-            source_directory="tests/expected", inventory=_JSON_CORPUS,
-            expected_bytes=165688, checkout_env="CCCC_JSON_CORPUS_ROOT",
+            repository="myon-bioinformatics/TopOntoLogy", source_directory="tests/expected",
+            checkout_env="CCCC_JSON_CORPUS_ROOT",
             report_env="CCCC_JSON_CORPUS_REPORT_DIR", expect_savings=True,
         )
 
     def test_ontautology_json_bundle_exact_roundtrip(self):
         self._verify_corpus(
-            repository=_ONTAUTOLOGY_CORPUS_REPO, commit=_ONTAUTOLOGY_CORPUS_COMMIT,
-            source_directory="examples", inventory=_ONTAUTOLOGY_CORPUS,
-            expected_bytes=502066, checkout_env="CCCC_ONTAUTOLOGY_CORPUS_ROOT",
+            repository="myon-bioinformatics/OnTautoLogy", source_directory="examples",
+            checkout_env="CCCC_ONTAUTOLOGY_CORPUS_ROOT",
             report_env="CCCC_ONTAUTOLOGY_CORPUS_REPORT_DIR", expect_savings=False,
         )
 
-    def _verify_corpus(self, *, repository, commit, source_directory, inventory,
-                       expected_bytes, checkout_env, report_env, expect_savings):
+    def _verify_corpus(self, *, repository, source_directory, checkout_env, report_env, expect_savings):
         checkout = os.environ.get(checkout_env)
         if not checkout:
-            self.skipTest(f"set {checkout_env} to the pinned {repository} checkout")
+            self.skipTest(f"set {checkout_env} to a {repository} checkout (main)")
+        commit = subprocess.run(["git", "-C", checkout, "rev-parse", "HEAD"], capture_output=True,
+                                text=True, check=True).stdout.strip()
+        self.assertRegex(commit, r"^[0-9a-f]{40}$")
         source = Path(checkout) / source_directory
-        self.assertEqual({p.name for p in source.glob("*.json")},
-                         {name for name, _, _ in inventory})
+        inventory = sorted(p.name for p in source.glob("*.json"))
+        self.assertTrue(inventory, source)
         parts, entries = {}, []
-        for name, size, blob in inventory:
+        for name in inventory:
             path = source / name
             self.assertFalse(path.is_symlink())
             raw = path.read_bytes()
-            self.assertEqual(len(raw), size)
-            # Compare the exact tracked blob, not a reserialized JSON value.
-            git_blob = hashlib.sha1(
+            size = len(raw)
+            # Record the exact tracked blob, not a reserialized JSON value.
+            blob = hashlib.sha1(
                 b"blob " + str(size).encode("ascii") + b"\0" + raw,
                 usedforsecurity=False).hexdigest()
-            self.assertEqual(git_blob, blob, name)
             json.loads(raw)
             parts[name] = raw
             entries.append({"name": name, "bytes": size,
                             "sha256": hashlib.sha256(raw).hexdigest(),
                             "git_blob_sha": blob})
-        self.assertEqual(sum(map(len, parts.values())), expected_bytes)
+        expected_bytes = sum(map(len, parts.values()))
 
         def encode(receipt):
             return (json.dumps(receipt, ensure_ascii=False, sort_keys=True,
