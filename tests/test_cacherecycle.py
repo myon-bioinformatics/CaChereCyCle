@@ -323,6 +323,8 @@ class SizeTests(Base):
 
 class CommittedStoreTests(unittest.TestCase):
     def test_every_committed_entry_matches_its_hash_and_every_png_can_be_sized(self):
+        lines = ccr.STORE.read_text(encoding="utf-8").splitlines() if ccr.STORE.exists() else []
+        self.assertTrue(all(line.strip() for line in lines), "committed store contains a blank line")
         rows = ccr._load(ccr.STORE)
         self.assertEqual(list(rows), sorted(rows, key=str.casefold))
         for id in rows:
