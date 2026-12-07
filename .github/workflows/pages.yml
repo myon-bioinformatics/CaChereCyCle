@@ -8,8 +8,6 @@ on:
     branches: [main]
     paths:
       - "docs/guide.page.json"
-      - "docs/capacity.js"
-      - "scripts/add_capacity.py"
       - "docs/evidence/browser.gif"
       - "store.jsonl"
       - "cacherecycle.py"
@@ -17,14 +15,12 @@ on:
   pull_request:
     paths:
       - "docs/guide.page.json"
-      - "docs/capacity.js"
-      - "scripts/add_capacity.py"
       - "docs/evidence/browser.gif"
       - "store.jsonl"
       - "cacherecycle.py"
       - ".github/workflows/pages.yml"
   schedule:
-    - cron: "24 18 * * 1"   # 🔁 weekly: the guide follows PySaiyanWeBoo@main and the code its 🧩 機能一覧 reads
+    - cron: "24 18 * * 1"   # 🔁 weekly: rebuild the guide with the pinned parent renderer and current feature sources
 
 permissions:
   contents: read
@@ -33,10 +29,9 @@ permissions:
 
 jobs:
   pages:
-    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-pages-static.yml@main
+    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-pages-static.yml@dd2c089870a031b8e81d1e29c4e379fa10c65b35
     with:
       artifact_path: _site
       guide_page: docs/guide.page.json
-      guide_assets: docs/evidence/browser.gif=demos/browser.gif docs/capacity.js=capacity.js
-      build: python3 -S scripts/add_capacity.py _site/index.html
+      guide_assets: docs/evidence/browser.gif=demos/browser.gif
       guide_brand: CaChereCyCle   # ♻️ icon and favicon from CaChereCyCle (CaChereCyCle.icon / CaChereCyCle.favicon)

@@ -320,6 +320,21 @@
     },
     {
       "type": "section",
+      "title": "Base64容量",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "ファイル本体を読み込まず、サイズから計算します。"
+        },
+        {
+          "type": "file-capacity",
+          "id": "capacity",
+          "label": "任意のファイルを選ぶ"
+        }
+      ]
+    },
+    {
+      "type": "section",
       "title": "🔗 リンク",
       "blocks": [
         {
