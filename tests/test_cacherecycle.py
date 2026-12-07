@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -303,6 +304,27 @@ class SizeTests(Base):
 
 
 class CommittedStoreTests(unittest.TestCase):
+    def test_reviewed_tone_studio_files_restore_with_their_license_and_receipt(self):
+        # Exact bytes from MAKIMONO cd7a076's successful main CI, run 47756120191.
+        files = {
+            "tone-studio.min.js": ("Tone.js.studio", "d6eea9d4b052d1cdb3117ba1e92f7d8887d0c871a4e38420d261b2365e25c215"),
+            "tone-studio.LICENSE.txt": ("Tone.js.studio-license", "34aba1f6aeb70eeadb1b16eaaa6c43d3bc0bf298394af66378c63bcbc2af949d"),
+            "tone-studio.build.json": ("Tone.js.studio-build", "06ed60713eeaeaae770f3e6cff34d0d06f1cbc42b7c468481d9cf11213d56af4"),
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            result = ccr.sync([f"{name}={item[0]}" for name, item in files.items()], cache=cache)
+            self.assertEqual(len(result["written"]), 3)
+            for name, (_, digest) in files.items():
+                with self.subTest(file=name):
+                    self.assertEqual(hashlib.sha256((cache / name).read_bytes()).hexdigest(), digest)
+            receipt = json.loads((cache / "tone-studio.build.json").read_text(encoding="utf-8"))
+            self.assertEqual(receipt["subset"]["sha256"], files["tone-studio.min.js"][1])
+            self.assertEqual(receipt["subset"]["bytes"], (cache / "tone-studio.min.js").stat().st_size)
+            licenses = (cache / "tone-studio.LICENSE.txt").read_text(encoding="utf-8")
+            for package in receipt["packages"]:
+                self.assertIn(package + "@", licenses)
+
     def test_every_committed_entry_matches_its_hash_and_every_png_can_be_sized(self):
         lines = ccr.STORE.read_text(encoding="utf-8").splitlines() if ccr.STORE.exists() else []
         ids = [json.loads(line)["id"] for line in lines]
