@@ -279,16 +279,53 @@ _JSON_CORPUS = (
 )
 
 
+# Distinct real corpus: committed reports and example data. Keep the pinned
+# snapshot even if the upstream repository later relocates its examples.
+_ONTAUTOLOGY_CORPUS_REPO = "myon-bioinformatics/OnTautoLogy"
+_ONTAUTOLOGY_CORPUS_COMMIT = "5c4f172b1004f92e7d18c3c168f0c36c4c4fdde9"
+_ONTAUTOLOGY_CORPUS = (
+    ("audit-20261114.json", 143467, "0e1d2bc0b72f9effcfcf5116ade39388e018ae84"),
+    ("concepts-20261115.json", 23756, "f6bb2fbecdf44ce43c13580f7dcb488697114fcd"),
+    ("concepts-20261120.json", 6331, "94ee077613607354a417dd27972087d8b509b5f6"),
+    ("concepts-20261126.json", 16106, "ec87f1e4d2a45618fce2fd8bb78e92c618ec9b45"),
+    ("detail-propositions.json", 6512, "319938df540bffcb8f840b678c5d6541fea9cafa"),
+    ("exploration-scroll-guide.json", 1017, "9e9385bb3a6745da6d3f76a5ffcf3ad55ab1c291"),
+    ("flutter-absorption.json", 14557, "8aea67db92c0a03566dbc1d975aaef8018c72b4a"),
+    ("kg-p01.json", 2376, "5dbe4d7386642de42d13d75a37932d00c89d24de"),
+    ("knowledge-graph-poc-board-20261120.json", 54998, "a5da0c0d7eaf34daaf7119d1bd32c6c56cf1a79f"),
+    ("lexical-gender.json", 3121, "0d08f167c38ad9529bfba35ab34fda2614daf7f7"),
+    ("pokedex-editions.json", 20188, "58f34ea59052d493d6cd04a002b5b640449c780a"),
+    ("wave-profiles.json", 209637, "5fae645e3d7cff0b73bb83bdd1760918a3f59660"),
+)
+
+
 class RepositoryJsonBundleTests(unittest.TestCase):
     def test_repository_json_bundle_exact_roundtrip(self):
-        checkout = os.environ.get("CCCC_JSON_CORPUS_ROOT")
+        self._verify_corpus(
+            repository=_JSON_CORPUS_REPO, commit=_JSON_CORPUS_COMMIT,
+            source_directory="tests/expected", inventory=_JSON_CORPUS,
+            expected_bytes=165688, checkout_env="CCCC_JSON_CORPUS_ROOT",
+            report_env="CCCC_JSON_CORPUS_REPORT_DIR", expect_savings=True,
+        )
+
+    def test_ontautology_json_bundle_exact_roundtrip(self):
+        self._verify_corpus(
+            repository=_ONTAUTOLOGY_CORPUS_REPO, commit=_ONTAUTOLOGY_CORPUS_COMMIT,
+            source_directory="examples", inventory=_ONTAUTOLOGY_CORPUS,
+            expected_bytes=502066, checkout_env="CCCC_ONTAUTOLOGY_CORPUS_ROOT",
+            report_env="CCCC_ONTAUTOLOGY_CORPUS_REPORT_DIR", expect_savings=False,
+        )
+
+    def _verify_corpus(self, *, repository, commit, source_directory, inventory,
+                       expected_bytes, checkout_env, report_env, expect_savings):
+        checkout = os.environ.get(checkout_env)
         if not checkout:
-            self.skipTest("set CCCC_JSON_CORPUS_ROOT to the pinned TopOntoLogy checkout")
-        source = Path(checkout) / "tests" / "expected"
+            self.skipTest(f"set {checkout_env} to the pinned {repository} checkout")
+        source = Path(checkout) / source_directory
         self.assertEqual({p.name for p in source.glob("*.json")},
-                         {name for name, _, _ in _JSON_CORPUS})
+                         {name for name, _, _ in inventory})
         parts, entries = {}, []
-        for name, size, blob in _JSON_CORPUS:
+        for name, size, blob in inventory:
             path = source / name
             self.assertFalse(path.is_symlink())
             raw = path.read_bytes()
@@ -303,15 +340,15 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             entries.append({"name": name, "bytes": size,
                             "sha256": hashlib.sha256(raw).hexdigest(),
                             "git_blob_sha": blob})
-        self.assertEqual(sum(map(len, parts.values())), 165688)
+        self.assertEqual(sum(map(len, parts.values())), expected_bytes)
 
         def encode(receipt):
             return (json.dumps(receipt, ensure_ascii=False, sort_keys=True,
                                separators=(",", ":")) + "\n").encode("utf-8")
 
         common = {"schema": "cccc-repository-json-candidate/1",
-                  "repository": _JSON_CORPUS_REPO, "commit": _JSON_CORPUS_COMMIT,
-                  "source_directory": "tests/expected", "members": entries}
+                  "repository": repository, "commit": commit,
+                  "source_directory": source_directory, "members": entries}
         raw_receipt = encode({**common, "storage": "raw"})
         per_file_receipt = encode({**common, "storage": "per-file-ccz"})
         per_file = measure_binary_cache(parts, receipt=per_file_receipt)
@@ -325,7 +362,7 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             tar_path = root / "expected.tar"
             archived = archive_pack(inputs, tar_path)
             self.assertEqual(archived["files"], len(parts))
-            self.assertEqual(archived["bytes"], 165688)
+            self.assertEqual(archived["bytes"], expected_bytes)
             tar_bytes = tar_path.read_bytes()
             tar_sha = archived["sha256"]
             cache = BinaryCache(root / "cache")
@@ -336,7 +373,7 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             restored_tar.write_bytes(cache.restore_verified(
                 tar_sha, sha256=tar_sha, size=len(tar_bytes)))
             self.assertEqual(restored_tar.read_bytes(), tar_bytes)
-            records, restored = archive_read_many(restored_tar, parts, max_bytes=165688)
+            records, restored = archive_read_many(restored_tar, parts, max_bytes=expected_bytes)
             self.assertEqual(sorted(records, key=lambda item: item["name"]),
                              sorted([{key: row[key] for key in ("name", "bytes", "sha256")}
                                      for row in entries], key=lambda item: item["name"]))
@@ -363,11 +400,12 @@ class RepositoryJsonBundleTests(unittest.TestCase):
                                               "sha256": hashlib.sha256(compressed).hexdigest()}})
             raw_total = sum(map(len, parts.values())) + len(raw_receipt)
             bundle_total = len(compressed) + len(bundle_receipt)
-            self.assertLess(bundle_total, raw_total)
+            if expect_savings:
+                self.assertLess(bundle_total, raw_total)
             report = {
                 "schema": "cccc-repository-json-measurement/1",
                 "source_files": len(parts), "source_bytes": archived["bytes"],
-                "repository": _JSON_CORPUS_REPO, "commit": _JSON_CORPUS_COMMIT,
+                "repository": repository, "commit": commit,
                 "raw": {"files": len(parts) + 1, "payload_bytes": archived["bytes"],
                         "receipt_bytes": len(raw_receipt), "total_bytes": raw_total},
                 "per_file_ccz": {"files": per_file["unique_files"] + 1,
@@ -383,7 +421,7 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             }
             report["selected"] = min(("raw", "per_file_ccz", "single_tar_ccz"),
                                      key=lambda name: report[name]["total_bytes"])
-            output = os.environ.get("CCCC_JSON_CORPUS_REPORT_DIR")
+            output = os.environ.get(report_env)
             if output:
                 destination = Path(output)
                 destination.mkdir(parents=True)

@@ -99,10 +99,22 @@ jobs:
           sparse-checkout: /tests/expected/
           sparse-checkout-cone-mode: false
           persist-credentials: false
+      - name: Checkout pinned OnTautoLogy JSON measurement input
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/OnTautoLogy
+          ref: 5c4f172b1004f92e7d18c3c168f0c36c4c4fdde9  # 📌 _ONTAUTOLOGY_CORPUS_COMMIT
+          path: .measurement/ontautology
+          sparse-checkout: /examples/*.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Run product tests with native JUnit
         env:
           CCCC_JSON_CORPUS_ROOT: ${{ matrix.os == 'ubuntu-latest' && '.measurement/topontology' || '' }}
           CCCC_JSON_CORPUS_REPORT_DIR: ${{ matrix.os == 'ubuntu-latest' && 'reports/repository-json' || '' }}
+          CCCC_ONTAUTOLOGY_CORPUS_ROOT: ${{ matrix.os == 'ubuntu-latest' && '.measurement/ontautology' || '' }}
+          CCCC_ONTAUTOLOGY_CORPUS_REPORT_DIR: ${{ matrix.os == 'ubuntu-latest' && 'reports/repository-json-ontautology' || '' }}
         run: uv run --no-project --python "${{ matrix.python == '3.x' && '3' || matrix.python }}" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml
       - name: Preserve verified repository JSON candidate
         if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
@@ -110,6 +122,14 @@ jobs:
         with:
           name: repository-json-archive-candidate
           path: reports/repository-json/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve verified OnTautoLogy JSON candidate
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repository-json-ontautology-candidate
+          path: reports/repository-json-ontautology/
           if-no-files-found: error
           retention-days: 14
       - name: Preserve raw JUnit (including failed tests)

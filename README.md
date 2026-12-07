@@ -69,6 +69,7 @@ assert zlib.decompress(CCCC.unspell(text, 4096)) == raw
 - `temporary_compressed()` / `temporary_tar()`：一時的なDEFLATE保存・復元と標準tar。既定8 MiBのspoolでメモリからファイルへ退避し、元の長さとSHA-256を検証してから復元ストリームを公開する。`spool_limit=0` は最初からディスク。
 - `archive_pack` / `archive_list` / `archive_get` / `archive_write`：通常tarの作成・一覧・安全な個別取り出し・バイナリsinkへの書き込み。tar自体は圧縮形式ではなく、本文照合には信頼済みSHAが必要。
 - `records, data = archive_read_many(tar, names, max_bytes=...)`：一回の全メンバー走査で選択した本文と全regular memberのSHA-256・容量を返す。重複・欠落・不正名・不正TAR終端は拒否し、選択本文の合計容量を制限する。上限はTAR全体のI/O量やプロセスRSSではない。呼び出し側が私有の不変TARを渡し、返された全一覧を独立したmanifestと照合してから使う。単一の大きなメンバーをディスクへ取得する場合は既存の `archive_get` を使う。
+- 実JSONコーパスの保存比較は既存CIの `RepositoryJsonBundleTests` で共通化。TopOntoLogyの12期待値（165,688 bytes）とOnTautoLogyの12 JSON（502,066 bytes、固定commit `5c4f172b1004f92e7d18c3c168f0c36c4c4fdde9`）を、原本のGit blob ID・SHA-256・全バイト一致および破損拒否で検査する。raw / 個別CCZ / 単一TAR-CCZのmanifest込み容量とファイル数を別々に記録し、圧縮が有利とは仮定しない。上流の原本や配置は変更しない。既存のTopOntoLogy artifact形式は維持し、OnTautoLogyの比較結果は `repository-json-ontautology-candidate` に保存する。
 
 ```sh
 python cacherecycle.py archive pack data/ --out data.tar
