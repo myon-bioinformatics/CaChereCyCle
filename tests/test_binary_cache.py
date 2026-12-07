@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ from unittest.mock import patch
 
 import cacherecycle as cccc
 from cacherecycle import (
-    BinaryCache, IntegrityError, archive_pack, archive_read_many,
+    BinaryCache, IntegrityError, archive_read_many, archive_write,
     measure_binary_cache,
 )
 
@@ -363,21 +364,28 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             inputs.mkdir()
             for name, raw in parts.items():
                 (inputs / name).write_bytes(raw)
-            tar_path = root / "expected.tar"
-            archived = archive_pack(inputs, tar_path)
+            # Keep the deterministic TAR in memory; use the same canonical writer
+            # as archive_pack without materializing an intermediate TAR file.
+            with io.BytesIO() as output:
+                archived = archive_write(inputs, output)
+                tar_bytes = output.getvalue()
             self.assertEqual(archived["files"], len(parts))
             self.assertEqual(archived["bytes"], expected_bytes)
-            tar_bytes = tar_path.read_bytes()
-            tar_sha = archived["sha256"]
+            tar_sha = hashlib.sha256(tar_bytes).hexdigest()
             cache = BinaryCache(root / "cache")
             cache[tar_sha] = tar_bytes
             candidate = root / "cache" / (tar_sha + ".ccz")
             compressed = candidate.read_bytes()
-            restored_tar = root / "restored.tar"
-            restored_tar.write_bytes(cache.restore_verified(
-                tar_sha, sha256=tar_sha, size=len(tar_bytes)))
-            self.assertEqual(restored_tar.read_bytes(), tar_bytes)
-            records, restored = archive_read_many(restored_tar, parts, max_bytes=expected_bytes)
+            file_receipt = {"name": candidate.name, "bytes": len(compressed),
+                            "sha256": hashlib.sha256(compressed).hexdigest()}
+            stored_receipt = {"stored_sha256": file_receipt["sha256"],
+                              "stored_size": file_receipt["bytes"],
+                              "max_stored_bytes": file_receipt["bytes"]}
+            restored_tar = cache.restore_verified(
+                tar_sha, sha256=tar_sha, size=len(tar_bytes), **stored_receipt)
+            self.assertEqual(restored_tar, tar_bytes)
+            records, restored = archive_read_many(restored_tar, parts, max_bytes=expected_bytes,
+                                                  max_total_bytes=expected_bytes)
             self.assertEqual(sorted(records, key=lambda item: item["name"]),
                              sorted([{key: row[key] for key in ("name", "bytes", "sha256")}
                                      for row in entries], key=lambda item: item["name"]))
@@ -385,23 +393,39 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             for row in entries:
                 self.assertEqual((source / row["name"]).read_bytes(), restored[row["name"]])
 
-            # An independently supplied receipt must reject wrong identity
-            # and same-key truncated streams, never silently repair them.
+            # The same receipt is used for restoration and published evidence.
+            # Reject wrong outer or inner identity and truncated streams; retain
+            # the inner truncation regression even when outer evidence
+            # has been deliberately updated to match the broken frame.
+            with self.assertRaisesRegex(IntegrityError, "sha256 mismatch"):
+                cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes),
+                                       **{**stored_receipt, "stored_sha256": "0" * 64})
             with self.assertRaises(IntegrityError):
-                cache.restore_verified(tar_sha, sha256="0" * 64, size=len(tar_bytes))
+                cache.restore_verified(tar_sha, sha256="0" * 64, size=len(tar_bytes),
+                                       **stored_receipt)
             with self.assertRaises(IntegrityError):
-                cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes) + 1)
-            candidate.write_bytes(compressed[:-1])
+                cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes) + 1,
+                                       **stored_receipt)
+            # The logical total includes all unselected members.
+            with self.assertRaisesRegex(IntegrityError, "max_total_bytes"):
+                archive_read_many(restored_tar, (next(iter(parts)),), max_bytes=expected_bytes,
+                                  max_total_bytes=expected_bytes - 1)
+            truncated = compressed[:-1]
+            candidate.write_bytes(truncated)
             with self.assertRaises(IntegrityError):
-                cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes))
+                cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes),
+                                       **stored_receipt)
+            with self.assertRaises(IntegrityError):
+                cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes),
+                                       stored_sha256=hashlib.sha256(truncated).hexdigest(),
+                                       stored_size=len(truncated), max_stored_bytes=len(truncated))
             candidate.write_bytes(compressed)
-            self.assertEqual(cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes)),
-                             tar_bytes)
+            self.assertEqual(cache.restore_verified(tar_sha, sha256=tar_sha, size=len(tar_bytes),
+                                                    **stored_receipt), tar_bytes)
 
             bundle_receipt = encode({**common, "storage": "single-tar-ccz",
                                      "archive": {"bytes": len(tar_bytes), "sha256": tar_sha},
-                                     "file": {"name": candidate.name, "bytes": len(compressed),
-                                              "sha256": hashlib.sha256(compressed).hexdigest()}})
+                                     "file": file_receipt})
             raw_total = sum(map(len, parts.values())) + len(raw_receipt)
             bundle_total = len(compressed) + len(bundle_receipt)
             if expect_savings:
