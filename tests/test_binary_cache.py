@@ -5,7 +5,11 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+import struct
+import zlib
+from unittest.mock import patch
 
+import cacherecycle as cccc
 from cacherecycle import (
     BinaryCache, IntegrityError, archive_pack, archive_read_many,
     measure_binary_cache,
@@ -429,3 +433,112 @@ class RepositoryJsonBundleTests(unittest.TestCase):
                 (destination / "manifest.json").write_bytes(bundle_receipt)
                 (destination / "measurement.json").write_bytes(encode(report))
             print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+
+
+class StoredReceiptTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.cache = BinaryCache(self.root, max_bytes=4096)
+        self.data = b"expected checkpoint\n" * 100
+        self.sha = hashlib.sha256(self.data).hexdigest()
+        self.key = hashlib.sha256(b"cache role").hexdigest()
+        self.path = self.root / (self.key + ".ccz")
+        header = struct.pack(">4s32sQ32s", b"CCZ1", bytes.fromhex(self.key),
+                             len(self.data), bytes.fromhex(self.sha))
+        self.frame = header + zlib.compress(self.data, level=6)
+        self.alternate = header + zlib.compress(self.data, level=1)
+        self.assertNotEqual(self.frame, self.alternate)
+        self.path.write_bytes(self.frame)
+        self.receipt = self.stored(self.frame)
+
+    def stored(self, frame):
+        return dict(stored_sha256=hashlib.sha256(frame).hexdigest(),
+                    stored_size=len(frame), max_stored_bytes=len(frame))
+
+    def restore(self, **receipt):
+        return self.cache.restore_verified(self.key, sha256=self.sha,
+                                           size=len(self.data), **receipt)
+
+    def test_one_physical_read_and_existing_restore(self):
+        original_open = Path.open
+        reads = []
+        def observe(path, mode="r", *args, **kwargs):
+            if path == self.path and mode == "rb":
+                reads.append(path)
+            return original_open(path, mode, *args, **kwargs)
+        with patch.object(Path, "open", observe), \
+                patch.object(cccc, "verify_stream", wraps=cccc.verify_stream) as verify:
+            self.assertEqual(self.restore(**self.receipt), self.data)
+        self.assertEqual(reads, [self.path])
+        self.assertEqual(verify.call_count, 1)
+        self.assertEqual(self.restore(), self.data)
+        self.assertEqual(self.cache[self.key], self.data)
+        self.assertEqual(self.path.read_bytes(), self.frame)
+
+    def test_different_valid_encoding_rejected(self):
+        self.path.write_bytes(self.alternate)
+        self.assertEqual(self.restore(), self.data)
+        with self.assertRaises(IntegrityError):
+            self.restore(**self.receipt)
+        self.assertEqual(self.path.read_bytes(), self.alternate)
+        self.assertEqual(self.restore(**self.stored(self.alternate)), self.data)
+
+    def test_snapshot_survives_change_after_verification(self):
+        verify, inflate = cccc.verify_stream, cccc.inflate_verified
+        observed = []
+        def mutate(source, **kwargs):
+            result = verify(source, **kwargs)
+            self.path.write_bytes(self.alternate)
+            return result
+        def observe(source, destination, **kwargs):
+            position = source.tell()
+            observed.append(hashlib.sha256(source.read()).hexdigest())
+            source.seek(position)
+            return inflate(source, destination, **kwargs)
+        with patch.object(cccc, "verify_stream", side_effect=mutate), \
+                patch.object(cccc, "inflate_verified", side_effect=observe):
+            self.assertEqual(self.restore(**self.receipt), self.data)
+        self.assertEqual(observed, [hashlib.sha256(self.frame[76:]).hexdigest()])
+        self.assertEqual(self.path.read_bytes(), self.alternate)
+        with self.assertRaises(IntegrityError):
+            self.restore(**self.receipt)
+
+    def test_partial_or_invalid_receipt(self):
+        cases = ({"stored_sha256": self.receipt["stored_sha256"]},
+                 {**self.receipt, "stored_sha256": None},
+                 {**self.receipt, "stored_sha256": "bad"},
+                 {**self.receipt, "stored_size": True},
+                 {**self.receipt, "max_stored_bytes": -1})
+        for receipt in cases:
+            with self.subTest(receipt=receipt), self.assertRaises(ValueError):
+                self.restore(**receipt)
+
+    def test_limit_rejected_before_file_open(self):
+        with patch.object(Path, "open", side_effect=AssertionError("file opened")):
+            with self.assertRaisesRegex(IntegrityError, "max_stored_bytes"):
+                self.restore(**{**self.receipt, "max_stored_bytes": len(self.frame)-1})
+        with self.assertRaisesRegex(IntegrityError, "exceeds"):
+            self.restore(**{**self.receipt, "stored_size": len(self.frame)-1})
+
+    def test_outer_receipt_does_not_replace_inner_receipt(self):
+        for kwargs in ({"sha256": "0"*64, "size": len(self.data)},
+                       {"sha256": self.sha, "size": len(self.data)+1}):
+            with self.subTest(kwargs=kwargs), self.assertRaisesRegex(IntegrityError, "checkpoint"):
+                self.cache.restore_verified(self.key, **kwargs, **self.receipt)
+
+    def test_valid_outer_receipt_cannot_authorize_broken_frame(self):
+        for raw in (self.frame[:-1], self.frame+b"junk", b"CCZ1"):
+            with self.subTest(length=len(raw)):
+                self.path.write_bytes(raw)
+                with self.assertRaises(IntegrityError):
+                    self.restore(**self.stored(raw))
+                self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_missing_entry_and_invalid_key(self):
+        self.path.unlink()
+        with self.assertRaises(KeyError):
+            self.restore(**self.receipt)
+        with self.assertRaises(ValueError):
+            self.cache.restore_verified("../bad", sha256=self.sha, size=len(self.data), **self.receipt)

@@ -72,6 +72,71 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             CCCC.archive_read_many(tar, "a.json", max_bytes=100)
 
+    def test_batch_immutable_tar_and_total_limit(self):
+        tar = self.root / "batch-memory.tar"
+        rows = [("a.json", b"{}\n"), ("nested/日本語.json", b"[1, 2]\n"), ("empty", b"")]
+        self.tar(tar, rows)
+        raw = tar.read_bytes()
+        expected = CCCC.archive_list(tar)
+        total = sum(len(data) for _, data in rows)
+        with patch.object(Path, "open", side_effect=AssertionError("unexpected file open")), \
+                patch.object(CCCC, "_scan", wraps=CCCC._scan) as scan, \
+                patch.object(CCCC.tarfile, "open", wraps=CCCC.tarfile.open) as open_tar:
+            index, values = CCCC.archive_read_many(raw, ("empty", "a.json"),
+                                                  max_bytes=3, max_total_bytes=total)
+        self.assertEqual(scan.call_count, 1)
+        self.assertEqual(open_tar.call_count, 1)
+        self.assertEqual(index, expected)
+        self.assertEqual(values, {"empty": b"", "a.json": b"{}\n"})
+        for source in (raw, tar):
+            with self.subTest(source=type(source).__name__):
+                self.assertEqual(CCCC.archive_read_many(source, ("a.json",), max_bytes=3,
+                                                        max_total_bytes=total)[1], {"a.json": b"{}\n"})
+                with self.assertRaisesRegex(IntegrityError, "max_total_bytes"):
+                    CCCC.archive_read_many(source, ("a.json",), max_bytes=3,
+                                           max_total_bytes=total-1)
+                with self.assertRaisesRegex(IntegrityError, "selected tar members"):
+                    CCCC.archive_read_many(source, ("a.json",), max_bytes=2,
+                                           max_total_bytes=total)
+        for limit in (-1, True):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                CCCC.archive_read_many(raw, ("empty",), max_bytes=0, max_total_bytes=limit)
+        out = self.root / "one.json"
+        CCCC.archive_get(tar, "a.json", out)
+        self.assertEqual(out.read_bytes(), b"{}\n")
+        with self.assertRaises(FileExistsError):
+            CCCC.archive_get(tar, "a.json", out)
+
+    def test_batch_immutable_tar_rejects_incomplete_and_trailing_data(self):
+        tar = self.root / "terminator.tar"
+        self.tar(tar, [("a.json", b"{}\n")])
+        raw = tar.read_bytes()
+        for bad in (raw[:515], raw[:1024], raw[:1536], raw + b"bad"):
+            with self.subTest(length=len(bad)), self.assertRaises(IntegrityError):
+                CCCC.archive_read_many(bad, ("a.json",), max_bytes=3, max_total_bytes=100)
+        with self.assertRaisesRegex(IntegrityError, "not found"):
+            CCCC.archive_read_many(raw, ("a.json", "missing"), max_bytes=100)
+
+    def test_batch_immutable_tar_rejects_unsafe_unselected_members(self):
+        for i, (name, error) in enumerate((("../escape", "unsafe"), ("a.json", "duplicate"))):
+            tar = self.root / f"invalid-{i}.tar"
+            self.tar(tar, [("a.json", b"{}\n"), (name, b"x")])
+            with self.subTest(name=name), self.assertRaisesRegex(IntegrityError, error):
+                CCCC.archive_read_many(tar.read_bytes(), ("a.json",), max_bytes=3,
+                                       max_total_bytes=100)
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode="w") as archive:
+            regular = tarfile.TarInfo("a.json")
+            regular.size = 3
+            archive.addfile(regular, io.BytesIO(b"{}\n"))
+            link = tarfile.TarInfo("link")
+            link.type = tarfile.SYMTYPE
+            link.linkname = "../outside"
+            archive.addfile(link)
+        with self.assertRaisesRegex(IntegrityError, "non-regular"):
+            CCCC.archive_read_many(raw.getvalue(), ("a.json",), max_bytes=3,
+                                   max_total_bytes=100)
+
     def test_binary_round_trip_is_streamed(self):
         root = self.root / "input"
         (root / "nested").mkdir(parents=True)
