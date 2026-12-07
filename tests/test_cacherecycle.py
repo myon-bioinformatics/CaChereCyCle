@@ -272,6 +272,25 @@ class SizeTests(Base):
         with self.assertRaises(ValueError):
             ccr.ico([b"not a png"])
 
+    def test_multi_size_derivation_decodes_once_and_matches_independent_resizes(self):
+        source = png(2, 2, [RED, CLEAR, BLUE, RED])
+        ccr.put(self.file("a.png", source), "a.icon", store=self.store)
+        sizes = (16, 32, 48)
+        for opaque in (False, True):
+            with self.subTest(opaque=opaque):
+                expected = ccr.ico([ccr.resize(source, size, opaque=opaque) for size in sizes])
+                spec = "a.icon@16,32,48" + (":opaque" if opaque else "")
+                with patch.object(ccr, "_png_decode", wraps=ccr._png_decode) as decode:
+                    self.assertEqual(ccr.derive(spec, store=self.store), expected)
+                    decode.assert_called_once_with(source)
+        with self.assertRaisesRegex(ValueError, "size must be"):
+            ccr.derive("a.icon@16,4097", store=self.store)
+        damaged = bytearray(source)
+        damaged[29] ^= 1  # Corrupt the IHDR CRC, not the verified store hash.
+        ccr.put(self.file("bad.png", bytes(damaged)), "bad.icon", store=self.store)
+        with self.assertRaisesRegex(ValueError, "PNG is damaged"):
+            ccr.derive("bad.icon@16,32", store=self.store)
+
     def test_specs(self):
         ccr.put(self.file("a.png", png(2, 2, [RED] * 4)), "a.icon", store=self.store)
         self.assertEqual(ccr.derive("a.icon", store=self.store), ccr.get("a.icon", store=self.store))
@@ -327,12 +346,13 @@ class CommittedStoreTests(unittest.TestCase):
 
     def test_every_committed_entry_matches_its_hash_and_every_png_can_be_sized(self):
         lines = ccr.STORE.read_text(encoding="utf-8").splitlines() if ccr.STORE.exists() else []
-        ids = [json.loads(line)["id"] for line in lines]
-        self.assertEqual(ids, sorted(set(ids), key=str.casefold))
-        for meta in ccr.ls():
-            with self.subTest(id=meta["id"]):
-                raw = ccr.get(meta["id"])
-                if meta["mime"] == "image/png":
+        self.assertTrue(all(line.strip() for line in lines), "committed store contains a blank line")
+        rows = ccr._load(ccr.STORE)
+        self.assertEqual(list(rows), sorted(rows, key=str.casefold))
+        for id in rows:
+            with self.subTest(id=id):
+                row, raw = ccr._row(rows, id)
+                if row["mime"] == "image/png":
                     ccr._png_decode(raw)
 
 

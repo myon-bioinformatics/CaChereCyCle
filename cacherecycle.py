@@ -244,9 +244,20 @@ def resize(png: bytes, size: int, *, opaque: bool = False) -> bytes:
     Shrinking averages each block (alpha-weighted, so edges stay clean); growing repeats pixels (pixel art stays
     crisp). ``opaque`` flattens transparency onto the top-left colour (white if that is see-through — iOS paints it
     black), as home-screen icons need; otherwise transparency is kept."""
-    if not isinstance(size, int) or not 1 <= size <= 4096:
-        raise ValueError(f"size must be 1-4096 px: {size!r}")
-    width, height, rgba = _png_decode(png)
+    return next(_resize_many(png, (size,), opaque=opaque))
+
+
+def _resize_many(png: bytes, sizes: Iterable[int], *, opaque: bool) -> Iterator[bytes]:
+    decoded = None
+    for size in sizes:
+        if not isinstance(size, int) or not 1 <= size <= 4096:
+            raise ValueError(f"size must be 1-4096 px: {size!r}")
+        if decoded is None:
+            decoded = _png_decode(png)
+        yield _resize_pixels(*decoded, size, opaque=opaque)
+
+
+def _resize_pixels(width: int, height: int, rgba: bytes, size: int, *, opaque: bool) -> bytes:
     side = max(width, height)
     ox, oy = (side - width) // 2, (side - height) // 2
     bg = rgba[0:3] if rgba[3] == 255 else b"\xff\xff\xff"
@@ -295,7 +306,7 @@ def _spec(spec: str) -> tuple[str, list[int], bool]:
 def _derive(row: dict[str, str], raw: bytes, sizes: list[int], opaque: bool) -> tuple[bytes, str, str]:
     if not sizes:
         return raw, row["mime"], row["sha256"]
-    pngs = [resize(raw, size, opaque=opaque) for size in sizes]
+    pngs = list(_resize_many(raw, sizes, opaque=opaque))
     return (pngs[0], "image/png", row["sha256"]) if len(pngs) == 1 else (ico(pngs), "image/vnd.microsoft.icon", row["sha256"])
 
 
