@@ -14,6 +14,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,6 +56,15 @@ class StoreTests(Base):
         source.unlink()
         self.assertEqual(ccr.get("portfolio.icon", store=self.store), PNG)
         self.assertEqual((meta["mime"], meta["bytes"], meta["changed"]), ("image/png", len(PNG), True))
+
+    def test_get_and_derive_reuse_verified_bytes(self):
+        ccr.put(self.file("note.txt", b"payload"), "note", store=self.store)
+        with patch.object(ccr.base64, "b64decode", wraps=base64.b64decode) as decode:
+            self.assertEqual(ccr.get("note", store=self.store), b"payload")
+            self.assertEqual(decode.call_count, 1)
+            decode.reset_mock()
+            self.assertEqual(ccr.derive("note", store=self.store), b"payload")
+            self.assertEqual(decode.call_count, 1)
 
     def test_putting_the_same_bytes_again_leaves_the_store_untouched(self):
         source = self.file("icon.png")
@@ -162,6 +172,24 @@ class StoreTests(Base):
 
 
 class SyncTests(Base):
+    def test_sync_reuses_verified_bytes_and_checks_source_even_on_cache_hit(self):
+        ccr.put(self.file("note.txt", b"payload"), "note", store=self.store)
+        items = ["first.txt=note", "second.txt=note"]
+        with patch.object(ccr.base64, "b64decode", wraps=base64.b64decode) as decode:
+            self.assertEqual(len(ccr.sync(items, store=self.store, cache=self.cache)["written"]), 2)
+            self.assertEqual(decode.call_count, 2)
+            decode.reset_mock()
+            self.assertEqual(len(ccr.sync(items, store=self.store, cache=self.cache)["kept"]), 2)
+            self.assertEqual(decode.call_count, 2)
+        self.assertEqual((self.cache / "first.txt").read_bytes(), b"payload")
+        self.assertEqual((self.cache / "second.txt").read_bytes(), b"payload")
+        row = json.loads(self.store.read_text(encoding="utf-8"))
+        row["b64"] = base64.b64encode(b"damaged").decode("ascii")
+        self.store.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "sha256 does not match"):
+            ccr.sync(items, store=self.store, cache=self.cache)
+        self.assertEqual((self.cache / "first.txt").read_bytes(), b"payload")
+
     def test_sync_writes_keeps_and_removes_only_its_own_files(self):
         ccr.put(self.file("a.png"), "a.icon", store=self.store)
         ccr.put(self.file("b.svg", b"<svg/>"), "b.diagram", store=self.store)
