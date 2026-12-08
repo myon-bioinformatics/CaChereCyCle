@@ -294,8 +294,18 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             expected_commit="0eff64b2050c38221cbe391f04850c4f1c1b722d",
         )
 
+    def test_eorr_full_bundle_exact_roundtrip(self):
+        self._verify_corpus(
+            repository="myon-bioinformatics/Err-o-RoadRunner",
+            source_directory="tests/fixtures/junit_corpus",
+            checkout_env="CCCC_EORR_CORPUS_ROOT",
+            report_env="CCCC_EORR_FULL_REPORT_DIR", expect_savings=False,
+            expected_commit="140f57e9cbf180183911c50951a09a456722a682", full_corpus=True,
+        )
+
     def _verify_corpus(self, *, repository, source_directory, checkout_env, report_env,
-                       expect_savings, harvest_base=None, expected_commit=None):
+                       expect_savings, harvest_base=None, expected_commit=None,
+                       full_corpus=False):
         checkout = os.environ.get(checkout_env)
         if not checkout:
             self.skipTest(f"set {checkout_env} to a {repository} checkout (main)")
@@ -306,8 +316,19 @@ class RepositoryJsonBundleTests(unittest.TestCase):
         inventory = sorted(p.name for p in source.glob("*.json"))
         source_metadata, expected_xml = {}, {}
         schema_prefix = "cccc-repository-json"
-        if harvest_base is not None:
+        if expected_commit is not None and full_corpus:
             self.assertEqual(commit, expected_commit)
+        if harvest_base is not None:
+            # The full snapshot checkout also contains the earlier import.
+            commit = expected_commit
+            source = Path(checkout) / source_directory
+            self.assertEqual(
+                subprocess.run(["git", "-C", checkout, "rev-parse",
+                                f"{commit}:{source_directory}"],
+                               capture_output=True, text=True, check=True).stdout.strip(),
+                subprocess.run(["git", "-C", checkout, "rev-parse",
+                                f"HEAD:{source_directory}"],
+                               capture_output=True, text=True, check=True).stdout.strip())
             before_bytes = subprocess.run(
                 ["git", "-C", checkout, "show",
                  f"{harvest_base}:{source_directory}/manifest.json"],
@@ -360,6 +381,21 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             if item:
                 meta, name = item.split(b"\t", 1)
                 tracked[name.decode("utf-8")] = meta.decode("ascii").split()[2]
+        if full_corpus:
+            inventory = sorted(name.removeprefix(source_directory + "/")
+                               for name in tracked)
+            self.assertEqual(len(inventory), 2933)
+            rows = json.loads((source / "manifest.json").read_bytes())
+            self.assertEqual(len(rows), 1463)
+            self.assertEqual(len({row["id"] for row in rows}), len(rows))
+            for row in rows:
+                self.assertIn(row["xml"], inventory)
+                self.assertIn(row["golden"], inventory)
+                if row.get("sha256"):
+                    expected_xml[row["xml"]] = row["sha256"]
+            self.assertIn("unavailable-evidence.json", inventory)
+            schema_prefix = "cccc-repository-full-corpus"
+            source_metadata = {"manifest_records": len(rows)}
         parts, entries = {}, []
         for name in inventory:
             path = source / name
@@ -394,7 +430,8 @@ class RepositoryJsonBundleTests(unittest.TestCase):
                   **source_metadata}
         raw_receipt = encode({**common, "storage": "raw"})
         per_file_receipt = encode({**common, "storage": "per-file-ccz"})
-        per_file = measure_binary_cache(parts, receipt=per_file_receipt)
+        per_file = measure_binary_cache(parts, receipt=per_file_receipt,
+                                        max_bytes=128 * 1024 * 1024 if full_corpus else 16 * 1024 * 1024)
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -412,7 +449,7 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             self.assertEqual(archived["files"], len(parts))
             self.assertEqual(archived["bytes"], expected_bytes)
             tar_sha = hashlib.sha256(tar_bytes).hexdigest()
-            cache = BinaryCache(root / "cache")
+            cache = BinaryCache(root / "cache", max_bytes=128 * 1024 * 1024 if full_corpus else 16 * 1024 * 1024)
             cache[tar_sha] = tar_bytes
             candidate = root / "cache" / (tar_sha + ".ccz")
             compressed = candidate.read_bytes()
