@@ -284,7 +284,18 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             report_env="CCCC_ONTAUTOLOGY_CORPUS_REPORT_DIR", expect_savings=False,
         )
 
-    def _verify_corpus(self, *, repository, source_directory, checkout_env, report_env, expect_savings):
+    def test_eorr_181_bundle_exact_roundtrip(self):
+        self._verify_corpus(
+            repository="myon-bioinformatics/Err-o-RoadRunner",
+            source_directory="tests/fixtures/junit_corpus",
+            checkout_env="CCCC_EORR_CORPUS_ROOT",
+            report_env="CCCC_EORR_CORPUS_REPORT_DIR", expect_savings=False,
+            harvest_base="7afa27ec65ff26ff4420a7b91dcc56bd3cddbcf3",
+            expected_commit="0eff64b2050c38221cbe391f04850c4f1c1b722d",
+        )
+
+    def _verify_corpus(self, *, repository, source_directory, checkout_env, report_env,
+                       expect_savings, harvest_base=None, expected_commit=None):
         checkout = os.environ.get(checkout_env)
         if not checkout:
             self.skipTest(f"set {checkout_env} to a {repository} checkout (main)")
@@ -293,7 +304,62 @@ class RepositoryJsonBundleTests(unittest.TestCase):
         self.assertRegex(commit, r"^[0-9a-f]{40}$")
         source = Path(checkout) / source_directory
         inventory = sorted(p.name for p in source.glob("*.json"))
+        source_metadata, expected_xml = {}, {}
+        schema_prefix = "cccc-repository-json"
+        if harvest_base is not None:
+            self.assertEqual(commit, expected_commit)
+            before_bytes = subprocess.run(
+                ["git", "-C", checkout, "show",
+                 f"{harvest_base}:{source_directory}/manifest.json"],
+                capture_output=True, check=True).stdout
+            after_bytes = (source / "manifest.json").read_bytes()
+            before_rows, after_rows = json.loads(before_bytes), json.loads(after_bytes)
+            before = {row["id"]: row for row in before_rows}
+            after = {row["id"]: row for row in after_rows}
+            self.assertEqual((len(before_rows), len(before)), (1375, 1375))
+            self.assertEqual((len(after_rows), len(after)), (1463, 1463))
+            self.assertEqual({ident: after[ident] for ident in before}, before)
+            additions = [row for ident, row in after.items() if ident not in before]
+            self.assertEqual(len(additions), 88)
+            expected_changes = {f"{source_directory}/manifest.json": "M"}
+            inventory = ["manifest.json"]
+            for row in additions:
+                ident = row["id"]
+                self.assertNotIn("/", ident)
+                self.assertNotIn("\\", ident)
+                self.assertEqual(row["xml"], f"cases/{ident}.xml")
+                self.assertEqual(row["golden"], f"golden/{ident}.out")
+                expected_xml[row["xml"]] = row["sha256"]
+                for name in (row["xml"], row["golden"]):
+                    inventory.append(name)
+                    expected_changes[f"{source_directory}/{name}"] = "A"
+            self.assertEqual(len(set(inventory)), 177)
+            self.assertEqual(len(set(expected_xml.values())), 88)
+            changes = subprocess.run(
+                ["git", "-C", checkout, "diff", "--no-renames", "--name-status",
+                 "-z", harvest_base, commit, "--", source_directory],
+                capture_output=True, check=True).stdout.decode("utf-8").rstrip("\0").split("\0")
+            self.assertEqual(dict(zip(changes[1::2], changes[::2], strict=True)),
+                             expected_changes)
+            inventory.sort()
+            schema_prefix = "cccc-repository-harvest"
+            source_metadata = {
+                "base_commit": harvest_base, "new_records": len(additions),
+                "base_manifest_bytes": len(before_bytes),
+                "source_manifest_bytes": len(after_bytes),
+                "base_manifest_sha256": hashlib.sha256(before_bytes).hexdigest(),
+                "source_manifest_sha256": hashlib.sha256(after_bytes).hexdigest(),
+                "manifest_delta_bytes": len(after_bytes) - len(before_bytes),
+            }
         self.assertTrue(inventory, source)
+        tracked = {}
+        listing = subprocess.run(
+            ["git", "-C", checkout, "ls-tree", "-rz", commit, "--", source_directory],
+            capture_output=True, check=True).stdout
+        for item in listing.split(b"\0"):
+            if item:
+                meta, name = item.split(b"\t", 1)
+                tracked[name.decode("utf-8")] = meta.decode("ascii").split()[2]
         parts, entries = {}, []
         for name in inventory:
             path = source / name
@@ -304,20 +370,28 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             blob = hashlib.sha1(
                 b"blob " + str(size).encode("ascii") + b"\0" + raw,
                 usedforsecurity=False).hexdigest()
-            json.loads(raw)
+            self.assertEqual(blob, tracked[f"{source_directory}/{name}"])
+            if name.endswith(".json"):
+                json.loads(raw)
+            digest = hashlib.sha256(raw).hexdigest()
+            if name in expected_xml:
+                self.assertEqual(digest, expected_xml[name])
             parts[name] = raw
             entries.append({"name": name, "bytes": size,
-                            "sha256": hashlib.sha256(raw).hexdigest(),
-                            "git_blob_sha": blob})
+                            "sha256": digest, "git_blob_sha": blob})
         expected_bytes = sum(map(len, parts.values()))
+        if harvest_base is not None:
+            source_metadata["added_fixture_bytes"] = expected_bytes - source_metadata["source_manifest_bytes"]
+            source_metadata["repository_growth_bytes"] = expected_bytes - source_metadata["base_manifest_bytes"]
 
         def encode(receipt):
             return (json.dumps(receipt, ensure_ascii=False, sort_keys=True,
                                separators=(",", ":")) + "\n").encode("utf-8")
 
-        common = {"schema": "cccc-repository-json-candidate/1",
+        common = {"schema": f"{schema_prefix}-candidate/1",
                   "repository": repository, "commit": commit,
-                  "source_directory": source_directory, "members": entries}
+                  "source_directory": source_directory, "members": entries,
+                  **source_metadata}
         raw_receipt = encode({**common, "storage": "raw"})
         per_file_receipt = encode({**common, "storage": "per-file-ccz"})
         per_file = measure_binary_cache(parts, receipt=per_file_receipt)
@@ -327,7 +401,9 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             inputs = root / "input"
             inputs.mkdir()
             for name, raw in parts.items():
-                (inputs / name).write_bytes(raw)
+                path = inputs / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(raw)
             # Keep the deterministic TAR in memory; use the same canonical writer
             # as archive_pack without materializing an intermediate TAR file.
             with io.BytesIO() as output:
@@ -395,9 +471,9 @@ class RepositoryJsonBundleTests(unittest.TestCase):
             if expect_savings:
                 self.assertLess(bundle_total, raw_total)
             report = {
-                "schema": "cccc-repository-json-measurement/1",
+                "schema": f"{schema_prefix}-measurement/1",
                 "source_files": len(parts), "source_bytes": archived["bytes"],
-                "repository": repository, "commit": commit,
+                "repository": repository, "commit": commit, **source_metadata,
                 "raw": {"files": len(parts) + 1, "payload_bytes": archived["bytes"],
                         "receipt_bytes": len(raw_receipt), "total_bytes": raw_total},
                 "per_file_ccz": {"files": per_file["unique_files"] + 1,
