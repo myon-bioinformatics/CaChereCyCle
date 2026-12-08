@@ -394,6 +394,49 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(IntegrityError):
             CCCC.DeflateWriter(io.BytesIO(), max_bytes=2).write(data)
 
+    def test_digest_reader_observes_gzip_bytes_without_a_second_read(self):
+        import gzip
+        payload = gzip.compress(b"a\n", mtime=0) + gzip.compress(b"b\n", mtime=0) + b"\0" * 3
+        expected = {"bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
+        class Sequential:
+            def __init__(self, data):
+                self.stream = io.BytesIO(data)
+                self.observed = 0
+            def read(self, size=-1):
+                assert size >= 0
+                data = self.stream.read(size)
+                self.observed += len(data)
+                return data
+        source = Sequential(payload)
+        reader = CCCC.DigestReader(source, size=len(payload), sha256=expected["sha256"])
+        self.assertEqual(reader.read(0), b"")
+        with self.assertRaises(IntegrityError):
+            reader.receipt()
+        with gzip.GzipFile(fileobj=reader, mode="rb") as stream:
+            self.assertEqual(list(stream), [b"a\n", b"b\n"])
+        self.assertEqual(reader.receipt(), expected)
+        self.assertEqual(source.observed, len(payload))
+
+    def test_digest_reader_rejects_partial_and_failed_receipts(self):
+        for options in ({"sha256": "0"*64}, {"size": 4}, {"max_bytes": 2}):
+            reader = CCCC.DigestReader(io.BytesIO(b"abc"), **options)
+            with self.assertRaises(IntegrityError):
+                while reader.read(1):
+                    pass
+            with self.assertRaises(IntegrityError):
+                reader.receipt()
+            with self.assertRaises(ValueError):
+                reader.read(1)
+        reader = CCCC.DigestReader(io.BytesIO(b"abc"))
+        self.assertEqual(reader.read(1), b"a")
+        with self.assertRaises(IntegrityError):
+            reader.receipt()
+        self.assertEqual(reader.read(2), b"bc")
+        with self.assertRaises(IntegrityError):
+            reader.receipt()
+        self.assertEqual(reader.read(1), b"")
+        self.assertEqual(reader.receipt()["sha256"], hashlib.sha256(b"abc").hexdigest())
+
     def test_archive_write_and_deflate(self):
         src = self.root / "a"
         src.write_bytes(b"ACGT" * 1000)
