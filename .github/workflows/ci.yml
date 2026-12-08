@@ -109,12 +109,25 @@ jobs:
           sparse-checkout: /examples/*.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
+      - name: Checkout pinned EoRR #181 evidence for storage measurement
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/Err-o-RoadRunner
+          ref: 0eff64b2050c38221cbe391f04850c4f1c1b722d
+          fetch-depth: 2
+          path: .measurement/eorr
+          sparse-checkout: /tests/fixtures/junit_corpus/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Run product tests with native JUnit
         env:
           CCCC_JSON_CORPUS_ROOT: ${{ matrix.os == 'ubuntu-latest' && '.measurement/topontology' || '' }}
           CCCC_JSON_CORPUS_REPORT_DIR: ${{ matrix.os == 'ubuntu-latest' && 'reports/repository-json' || '' }}
           CCCC_ONTAUTOLOGY_CORPUS_ROOT: ${{ matrix.os == 'ubuntu-latest' && '.measurement/ontautology' || '' }}
           CCCC_ONTAUTOLOGY_CORPUS_REPORT_DIR: ${{ matrix.os == 'ubuntu-latest' && 'reports/repository-json-ontautology' || '' }}
+          CCCC_EORR_CORPUS_ROOT: ${{ matrix.os == 'ubuntu-latest' && '.measurement/eorr' || '' }}
+          CCCC_EORR_CORPUS_REPORT_DIR: ${{ matrix.os == 'ubuntu-latest' && 'reports/repository-eorr-181' || '' }}
         run: uv run --no-project --python "${{ matrix.python == '3.x' && '3' || matrix.python }}" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml
       - name: Preserve verified repository JSON candidate
         if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
@@ -130,6 +143,14 @@ jobs:
         with:
           name: repository-json-ontautology-candidate
           path: reports/repository-json-ontautology/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve verified EoRR #181 candidate
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repository-eorr-181-candidate
+          path: reports/repository-eorr-181/
           if-no-files-found: error
           retention-days: 14
       - name: Preserve raw JUnit (including failed tests)
