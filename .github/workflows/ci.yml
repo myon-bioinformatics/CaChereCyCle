@@ -187,7 +187,7 @@ jobs:
           repository: myon-bioinformatics/myon-bioinformatics
           ref: main
           path: .parent
-          sparse-checkout: py_launch.cjs
+          sparse-checkout: tools/py_launch.cjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

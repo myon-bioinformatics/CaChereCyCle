@@ -5,7 +5,7 @@ after the requested outputs are prepared, it removes obsolete entries from
 the previous cache manifest. Lean is fixed by `formal/lean-toolchain`, needs
 no Mathlib, and is separate from the standard-library runtime. The execution
 wrapper and named-theorem axiom audit come from the
-[parent's `lean_verify.py`](https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/lean_verify.py).
+[parent's `lean_verify.py`](https://github.com/myon-bioinformatics/myon-bioinformatics/blob/main/tools/lean_verify.py).
 
 ## The two guarantees
 

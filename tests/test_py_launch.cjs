@@ -6,7 +6,7 @@ const { test } = require("node:test");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { call } = require("../.parent/py_launch.cjs");
+const { call } = require("../.parent/tools/py_launch.cjs");
 
 test("put, entry and sync preserve verified bytes through the real Python launcher", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ccr-"));
