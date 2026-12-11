@@ -617,7 +617,8 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                 self.assertNotIn("unittest discover", body)
                 self.assertEqual(body.count(cmd), 1)
         collector = workflow.split("\n  failure-identity:\n", 1)[1].split("\n  follow-main:\n", 1)[0]
-        for expected in ("needs: [nano-apt, actionlint, test, node, python-result-parity]", "if: ${{ !cancelled() }}",
+        for expected in ("needs: [nano-apt, actionlint, test, node, python-result-parity]",
+                         "if: ${{ !cancelled() && (github.event.schedule != '49 0-19,21-23 * * *' || contains(needs.*.result, 'failure')) }}",
                          "producer-failed: ${{ contains(needs.*.result, 'failure') }}", "commit-sha: ${{ github.sha }}",
                          "reusable-junit-identity.yml@main", "contents: read", "actions: read"):
             self.assertIn(expected, collector)
