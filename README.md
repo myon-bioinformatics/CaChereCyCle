@@ -285,3 +285,23 @@ the original manifest bytes. For repeated signed zeros, dictionary CCZ payload
 alone was smaller, but adding the actual binding receipt reversed the decision.
 The experiment uses the merged TalkCompress numeric codec and CCCC excerpts;
 the full provider CI is the independent regression gate.
+
+
+### Installed single-file CLI for OLNM
+
+The optional installation uses the same `cacherecycle.py` entry (no runtime
+dependencies). The repository asset store is not bundled into the wheel;
+supply an explicit `--store` for asset operations. The binary cache uses an
+explicit local directory and existing CCZ verification:
+
+```sh
+cacherecycle cache --directory .cache/bytes put result.bin
+cacherecycle cache --directory .cache/bytes get SHA256 --sha256 SHA256 --size BYTES --out restored.bin
+```
+
+Retain the returned key, original digest and size independently. The caller
+must establish the successful computation and identity of the expected bytes;
+the cache receipt alone is not a successful test verdict. Restore rejects
+missing/corrupt/mismatched entries and refuses to overwrite an existing output.
+Use `--out -` for verified bytes on stdout. No new cache format or compression
+algorithm. The default input/output bound is 16 MiB per object.
