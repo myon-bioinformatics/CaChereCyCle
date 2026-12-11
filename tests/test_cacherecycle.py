@@ -344,6 +344,14 @@ class CommittedStoreTests(unittest.TestCase):
             for package in receipt["packages"]:
                 self.assertIn(package + "@", licenses)
 
+    def test_route_judgments_live_under_the_makimono_id_only(self):
+        raw = ccr.get("MAKIMONO.route-judgments")
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), "a7ec8771d7b0b8031bfbbf3ece1e4b7c3ec2a005fc1bdf9e394ef8d146cff178")
+        spec = json.loads(raw)
+        self.assertEqual(spec["schema"], "tool-route-judgments/1")
+        self.assertEqual(len(spec["questions"]), 40)
+        self.assertNotIn("mcp-toolcall-lab.route-judgments", ccr._load(ccr.STORE))
+
     def test_every_committed_entry_matches_its_hash_and_every_png_can_be_sized(self):
         lines = ccr.STORE.read_text(encoding="utf-8").splitlines() if ccr.STORE.exists() else []
         self.assertTrue(all(line.strip() for line in lines), "committed store contains a blank line")
