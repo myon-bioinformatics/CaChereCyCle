@@ -1,7 +1,7 @@
-"""Cache-hit/miss/retry wave & leak detector for CaChereCyCle (stdlib only).
+"""Cache-hit/miss/retry observations for CaChereCyCle (stdlib only).
 
-Turns cache access event sequences into windowed miss/retry waves and flags
-keys that suffer repeated misses (cache leaks / retry storms).
+Counts confirmed misses and retries separately in event-count windows.
+Consecutive per-key misses are candidates for investigation, not a diagnosis.
 """
 
 from __future__ import annotations
@@ -16,13 +16,16 @@ def cache_access_wave(
     events: Iterable[Dict[str, Any]],
     *,
     window: int = 8,
-    leak_miss_threshold: int = 3,
+    consecutive_miss_threshold: int = 3,
 ) -> Dict[str, Any]:
-    """Summarize cache access events as windowed miss/retry waves and leak keys."""
+    """Summarize windows and report keys with uninterrupted confirmed misses.
+
+    A hit or retry on that key ends its run. Events on other keys do not.
+    A retry does not tell us the outcome of a cache lookup."""
     if type(window) is not int or window < 1:
         raise ValueError("window must be a positive integer")
-    if type(leak_miss_threshold) is not int or leak_miss_threshold < 2:
-        raise ValueError("leak_miss_threshold must be an integer >= 2")
+    if type(consecutive_miss_threshold) is not int or consecutive_miss_threshold < 2:
+        raise ValueError("consecutive_miss_threshold must be an integer >= 2")
 
     items = list(events)
     if not items:
@@ -30,7 +33,8 @@ def cache_access_wave(
 
     miss_flags: List[int] = []
     retry_flags: List[int] = []
-    miss_counts: Counter[str] = Counter()
+    miss_runs: Counter[str] = Counter()
+    repeated_miss_keys: set[str] = set()
 
     for idx, ev in enumerate(items):
         if not isinstance(ev, dict):
@@ -41,10 +45,14 @@ def cache_access_wave(
             raise ValueError(f"events[{idx}].outcome must be one of {CACHE_OUTCOMES}")
         if not isinstance(key, str) or not key:
             raise ValueError(f"events[{idx}].key must be a non-empty string")
-        miss_flags.append(1 if outcome in ("miss", "retry") else 0)
+        miss_flags.append(int(outcome == "miss"))
         retry_flags.append(1 if outcome == "retry" else 0)
-        if outcome in ("miss", "retry"):
-            miss_counts[key] += 1
+        if outcome == "miss":
+            miss_runs[key] += 1
+            if miss_runs[key] >= consecutive_miss_threshold:
+                repeated_miss_keys.add(key)
+        else:
+            miss_runs.pop(key, None)
 
     miss_wave: List[float] = []
     retry_wave: List[float] = []
@@ -54,11 +62,10 @@ def cache_access_wave(
         miss_wave.append(round(sum(chunk_m) / len(chunk_m), 9))
         retry_wave.append(round(sum(chunk_r) / len(chunk_r), 9))
 
-    leak_keys = sorted(k for k, count in miss_counts.items() if count >= leak_miss_threshold)
     return {
         "total_events": len(items),
         "miss_wave": miss_wave,
         "retry_wave": retry_wave,
-        "leak_keys": leak_keys,
-        "triggered": bool(leak_keys or any(r > 0.0 for r in retry_wave)),
+        "repeated_miss_keys": sorted(repeated_miss_keys),
+        "triggered": bool(repeated_miss_keys or any(retry_flags)),
     }
