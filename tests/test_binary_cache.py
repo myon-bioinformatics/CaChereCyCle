@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 import struct
@@ -643,3 +644,44 @@ class StoredReceiptTests(unittest.TestCase):
             self.restore(**self.receipt)
         with self.assertRaises(ValueError):
             self.cache.restore_verified("../bad", sha256=self.sha, size=len(self.data), **self.receipt)
+
+
+class CacheCLI(unittest.TestCase):
+    def test_verified_roundtrip_no_overwrite_and_corruption(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.bin"
+            payload = ("日本語" * 100).encode("utf-8")
+            source.write_bytes(payload)
+            cache = root / "cache"
+            def cli(*args):
+                return subprocess.run(
+                    [sys.executable, "-I", "-S", str(Path(cccc.__file__).resolve()),
+                     "cache", "--directory", str(cache), *map(str, args)],
+                    capture_output=True, timeout=20)
+            result = cli("put", source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            receipt = json.loads(result.stdout)
+            digest = hashlib.sha256(payload).hexdigest()
+            self.assertEqual(receipt, {"key": digest, "sha256": digest, "size": len(payload)})
+            frame = cache / (digest + ".ccz")
+            stamp = frame.stat().st_mtime_ns
+            self.assertEqual(cli("put", source).returncode, 0)
+            self.assertEqual(frame.stat().st_mtime_ns, stamp)
+            args = ("get", digest, "--sha256", digest, "--size", len(payload))
+            self.assertEqual(cli(*args, "--out", "-").stdout, payload)
+            out = root / "restored.bin"
+            self.assertEqual(cli(*args, "--out", out).returncode, 0)
+            self.assertEqual(out.read_bytes(), payload)
+            self.assertEqual(cli(*args, "--out", out).returncode, 1)
+            self.assertEqual(out.read_bytes(), payload)
+            bad = root / "bad.bin"
+            self.assertEqual(cli("get", digest, "--sha256", "0" * 64,
+                                 "--size", len(payload), "--out", bad).returncode, 1)
+            self.assertFalse(bad.exists())
+            frame.write_bytes(b"corrupt")
+            self.assertEqual(cli(*args, "--out", bad).returncode, 1)
+            self.assertFalse(bad.exists())
+            self.assertEqual(cli("put", source).returncode, 1)
+            self.assertEqual(frame.read_bytes(), b"corrupt")
+            self.assertEqual(cli("--max-bytes", 1, "put", source).returncode, 1)
