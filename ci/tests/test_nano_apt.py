@@ -234,6 +234,35 @@ class NanoAptTests(NanoAptFixture, unittest.TestCase):
         self.assertIsInstance(result["os"], dict)
         self.assertGreaterEqual(result["seconds"], 0)
 
+    def test_receipt_and_cache_match_the_parsed_snapshot(self):
+        original = b"git\r\n"
+        edited = b"# edited after parsing\ngit\n"
+        listing = self.lst("a.txt", edited.decode())
+        state = self.final_state(listing, ["git"])
+        Path(listing).write_bytes(original)
+        reads = []
+        real_open, real_merge = Path.open, nano.merge
+
+        def counted_open(path, mode="r", *args, **kwargs):
+            if path == Path(listing) and mode == "rb":
+                reads.append(path)
+            return real_open(path, mode, *args, **kwargs)
+
+        def changed_after_merge(*args, **kwargs):
+            result = real_merge(*args, **kwargs)
+            Path(listing).write_bytes(edited)
+            return result
+
+        with patch.object(Path, "open", counted_open), patch.object(nano, "merge", changed_after_merge):
+            code, result = self.call(["--list", listing, "--list", listing,
+                                      "--install", "--state", state], Fake({}))
+        self.assertEqual((code, result["status"]), (0, "installed"))
+        self.assertEqual(reads, [Path(listing)])
+        self.assertEqual(result["lists"], [listing, listing])
+        self.assertEqual(result["list_sha256"], {listing: hashlib.sha256(original).hexdigest()})
+        self.assertFalse(result["joined"]["skipped_update"])
+        self.assertEqual(result["executed"][0], apt("update"))
+
     def test_existing_receipt_or_log_is_refused_before_anything_runs(self):
         listing = self.lst("a.txt", "git\n")
         taken = self.root / "taken.txt"
