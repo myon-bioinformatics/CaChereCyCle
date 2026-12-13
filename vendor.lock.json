@@ -40,7 +40,7 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "7c10a7f187e72cf7bc697a18a584e3f742c5e279",
+      "commit": "ad06637fa52366d806e6ee9068b619ef782065a9",
       "source": "tests/fixtures/lean/lean-toolchain",
       "destination": "formal/lean-toolchain",
       "blob_sha": "00f848359b1cdaf7c12cd6b7acc5b4364752e154",
@@ -49,11 +49,11 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "7c10a7f187e72cf7bc697a18a584e3f742c5e279",
+      "commit": "ad06637fa52366d806e6ee9068b619ef782065a9",
       "source": "templates/agents/CaChereCyCle.md",
       "destination": "AGENTS.md",
-      "blob_sha": "d0439d1c7d2bf60601727b44915659e044f8866b",
-      "sha256": "ecae6df100e0b384cfc638b7b08957523e2e6bdda29abe1cdcdd2980cadb879e"
+      "blob_sha": "51ad00191b4af89f5fc2415968a5a0f47b79d55f",
+      "sha256": "5d3b3995e36af55b3cf9f9d0fc2440df97aa0acf97889e1460cc7741d3443a1b"
     }
   ]
 }
