@@ -229,6 +229,45 @@ print(json.dumps({"missing_rejected": missing_rejected,
         self.assertEqual(measured["receipt_bytes"], len(receipt))
         self.assertEqual(measured["parts"]["last"]["sha256"], hashlib.sha256(b).hexdigest())
 
+    def test_measure_candidate_restores_each_unique_payload_only_once(self):
+        a = b"saved observation" * 1024
+        b = b"other observation" * 512
+        parts = {str(i): memoryview(a).tobytes() for i in range(32)}
+        parts["other"] = b
+        original = BinaryCache.restore_verified
+        with patch.object(BinaryCache, "restore_verified", autospec=True,
+                          side_effect=original) as restore:
+            measured = measure_binary_cache(parts, receipt=b"trusted receipt")
+        self.assertEqual(restore.call_count, 2)
+        self.assertEqual({call.kwargs["sha256"] for call in restore.call_args_list},
+                         {hashlib.sha256(a).hexdigest(), hashlib.sha256(b).hexdigest()})
+        self.assertEqual(measured["unique_files"], 2)
+        self.assertEqual(measured["logical_bytes"],
+                         32 * len(a) + len(b) + len(b"trusted receipt"))
+        for role in map(str, range(32)):
+            self.assertEqual(measured["parts"][role], measured["parts"]["0"])
+        self.assertEqual(measured["ccz_bytes"],
+                         measured["parts"]["0"]["ccz_bytes"] +
+                         measured["parts"]["other"]["ccz_bytes"])
+
+    def test_measure_candidate_rejects_same_digest_with_different_bytes(self):
+        first, other = b"original", b"modified"
+        real_sha256 = hashlib.sha256
+
+        def collision(data=b""):
+            return real_sha256(first if data == other else data)
+
+        # Force a collision only in content-address lookup. The first actual
+        # write and verified restore still use the real streaming SHA-256.
+        with patch.object(cccc.hashlib, "sha256", side_effect=collision):
+            with self.assertRaisesRegex(IntegrityError, "roundtrip mismatch"):
+                measure_binary_cache({"first": first, "different": other})
+
+    def test_measure_candidate_rejects_mismatched_first_restore(self):
+        with patch.object(BinaryCache, "restore_verified", return_value=b"bad"):
+            with self.assertRaisesRegex(IntegrityError, "roundtrip mismatch"):
+                measure_binary_cache({"a": b"abc", "b": b"abc"})
+
     def test_measure_candidate_limits_and_receipt_boundary(self):
         from vendor.cli_args import load_vendored
         probe = load_vendored("cccc_test_candidate_xprobe",
