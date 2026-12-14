@@ -184,10 +184,10 @@
 
 ## CIRF-TalkCompress
 
-- 🕒 最終確認: —
-- 🏷 判定: ❔ 未確認
+- 🕒 最終確認: 2026-12-14T15:11:38Z
+- 🏷 判定: 🟡 候補あり
 - 🔗 コミット: —
-- 📝 メモ: —
+- 📝 メモ: main b60c771 は緑（run 49314604567、直近40回は成功38・同時実行による取り消し2・再実行なし、開いている PR なし）。直列の解消は候補: ジョブ同士はすでに同時に走り（parity 22〜29秒、browser 41〜60秒、actionlint 約20秒）、全体約3分40秒を決めているのは test ジョブの単一工程「Test with JUnit」180〜204秒（run 49289112431 / 49276122427 / 49198563172 / 49185782229、6546件を1プロセスで直列実行）。手元実測（b60c771、Python 3.15、2コア）では test_roundtrip_reaudit 34秒・test_final_pass_guards 29秒・test_paragraph_roundtrip 26秒・test_pd_corpus_extended 26秒・test_morpho_articles 14秒・test_roundtrip_gates 12秒が上位で、この6ファイル（計約140秒／成功分223秒）を明示した lane と、同じ6ファイルを --ignore した残り全部の lane に matrix で分ければ半分前後になる見込みだが未計測。今回は実装を見送り: 手元では tiktoken の o200k_base 取得が遮断されて 799件（主に test_tense_matrix）が失敗し分割後の全件成功を確かめられず、契約テスト（tests/test_ci_python_matrix.py の「test ジョブに matrix を使わない」・cmd_run_tests の引数固定・ONTO 履歴の成果物）と expected-reports・選択実行（run_all=false）の作り直しが同時に要る。時間（共有コレクタの junit_timing → timing.json）・原因の出力（reusable-junit-identity、producer-failed 宣言済み）・命題に近い変更分類（reusable-change-detection の ci/svg）・概念（vendor/onto.py）・保管（CCCC nano_apt、setup-uv キャッシュ）・cli_args は使用済み、PythDRagoras の conditions/set-cover・SakAnalytics・OLNM 入口は ci.yml では未使用で効果は未確認。次の一手: CI の成果物 timing.json（この実行環境からは取得不可）で test_tense_matrix などの実測を足して 2 lane の割り当てを決め、所有者の作業が落ち着いた時点で契約テストごと 1 コミットで入れて前後の秒数を測る。
 
 ## CIRF-TaxOntOy
 
