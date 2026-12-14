@@ -1,0 +1,218 @@
+# 📒 CI リファクタリング台帳（CIRF）
+
+毎時の定期実行が 1 リポジトリずつ CI・ワークフローを一時取得し、直列の解消を最優先に、命題・判定・並列・時間・概念・原因の出力・保管・入口の観点で、試行回数を減らし原因を判断しやすくできるかを検証した記録。
+
+- 📝 1 リポジトリ = 1 節。定期実行は該当の節だけを書き換える（人が直してもよい）。
+- 🏷 判定: ✅ 実施済み / 🟡 候補あり / ⚪ 見送り / ❔ 未確認
+- 🕒 最終確認は UTC。いちばん古い節（— は最古）が次の対象。
+- 🚫 Issue には書かない。写しをほかに作らない。
+
+## CIRF-Aoi
+
+- 🕒 最終確認: 2026-12-13T15:03:49Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main の CI は直近25回すべて初回で緑（再実行なし）で、約5分のうち pytest 工程が257秒（run 49115491530）。命題条件（C004 の compare_condition）・判定（SakAnalytics）・原因の出力（reusable-junit-identity と producer-failed）・入口（OLNM の dry-run）は使用済み、並列は効果小（pytest 後の独立工程は実測で計約10秒）、ONTO の役割宣言と CCCC の再利用は ci.yml では未使用で効果は未確認。時間は手元実測（2f5a319、Python 3.15、2コア、EoRR junit_timing）で case 合計290.7秒のうち tests/test_child_registry.py::test_mutations_all_killed が87.4秒（174変異体ごとに pytest 子プロセス、上限4の並列と --maxfail=1 は導入済み）、次が test_epsilon_generality の46.4秒；hosted の JUnit はこの環境から取得できず hosted の内訳は未計測。次の一手: 変異体ごとの kill テストと所要時間を実測し、PythDRagoras の set_cover_min で求めた最小の kill 集合を先に走らせて変異1件あたりの試行を縮められるかを検証する（効果は未計測、今回は実装なし）。
+
+## CIRF-ascii_artist
+
+- 🕒 最終確認: 2026-12-13T15:58:30Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main ad143b2 は緑（run 49130051572、約 4 分、最長は Locked development (windows-latest) 101 秒）。並列（matrix）・時間（共有コレクタの junit_timing）・原因の出力（failure-identity：27f8f8d の Windows の赤は再実行なしで「環境変数が 32767 文字超」まで読め、e57647b で修正済み）・入口（OLNM ascii_artist）・SakAnalytics（capture_pages の metrics）は使用済みで、ONTO/OnTautoLogy と CCCC の出力再利用は当てはまらない／未確認。候補は命題・集合被覆：test (3.12) と Vendor locked baseline (3.12) が同じ ubuntu・3.12 で全 pytest（手元 3.13 で 523 passed・35 秒、CI のステップ 37〜42 秒）を二重に走らせ、runtime (ubuntu, 3.12) の -S unittest も test (3.12) と重なるので、PythDRagoras の conditions / set-cover で各ジョブの命題を宣言し baseline を「GitHub からの再生成の一致」だけに絞れるかを親の Vendor locked baseline 契約と照らして確かめるのが次の一手（壁時計への効果は未計測、開いている PR #227〜#230 が作業中のため未実装）。未確認：その赤の回だけ Windows の pytest ステップが 531 秒（通常 75 秒）かかった理由、および成果物のホストに届かず timing.json の中身。
+
+## CIRF-BlueProbe
+
+- 🕒 最終確認: 2026-12-13T16:57:18Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main 95935e6 は緑（直近 push 実行は約 1 分: resolve-vendor 約 10 秒 → test 3.12/3.15 の matrix 各約 30 秒 → failure-identity 約 15 秒、再実行なし）。並列（matrix・parity 並走）、原因の出力（reusable-junit-identity、producer-failed 宣言済み）、キャッシュ（setup-uv）、変更分類（classify-changes）は使用済み。候補: follow-main の check（uv run --locked pytest -q）が junit-report: true と --junitxml="$RUNNER_TEMP/follow-main-junit.xml" を宣言しておらず、定時の追従候補が赤のとき JUnit が残らない。Aoi・TopOntoLogy・ascii_artist と同じ宣言に揃え、failure-identity の expected-reports を attempt 別名つきの条件式にすれば再実行なしで原因を読める（失敗経路は push では走らないため未実装・効果は未計測）。命題（PythDRagoras）・集計（SakAnalytics）・概念（ONTO）・OLNM 入口は CI では未使用で当てはめ先は未確認、テスト単位の実測時間は成果物の取得先に届かず未確認。
+
+## CIRF-BrowserTestKit
+
+- 🕒 最終確認: 2026-12-13T18:15:13Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: ff59a71eb241ae481bfddd028ec6fe23cf45f62b
+- 📝 メモ: main の CI 直近約200回は失敗9・再実行2で、うち4回（run 46677461266、46771863514、47409909214、48848170453）は fonts-noto-cjk 61.2 MB の取得停滞による「Noto CJK and color emoji fonts」工程の5分超過だった。保管・キャッシュの観点で CCCC nano_apt の既存 --archives / --github-output と actions/cache（main のみ保存、Chromium ジョブが保存・Firefox/WebKit ジョブは復元のみ）を ci.yml に入れ、push 後の run 49144609696 は全ジョブ緑、同じ run 内で復元が当たった Firefox/WebKit 側の工程は3秒（1回のみの観測。停滞率の変化は未計測、キャッシュが外れた回の停滞は残る）。原因の出力（reusable-junit-identity と producer-failed）・時間の素材（各ジョブの JUnit）・yourself / cli_args / xprobe / Ironmate の vendor は使用済み、命題条件（PythDRagoras）・判定（SakAnalytics）・概念（ONTO）・入口（OLNM）は ci.yml とテストで未使用で効果は未確認、hosted の JUnit はこの環境から取得できずテスト単位の内訳は未計測。次の一手: 最長経路の「Run Firefox and WebKit browser tests」工程（実測337〜431秒、Chromium は279〜300秒）をエンジン別のネイティブ matrix に分けられるか（expected-reports・証跡名・apt キャッシュの整合を含む）と、not browser の pytest が python / vendor-locked / development-floor / follow-main で重なる分を命題で宣言して被覆を確かめること、および nano_apt に取得全体の期限を持たせる提案（CCCC 側）。
+
+## CIRF-CaChereCyCle
+
+- 🕒 最終確認: 2026-12-13T18:57:57Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main 7bc012e は緑（push の run 49145624331 は約 60 秒・9 ジョブ計 181 ジョブ秒、最長は unittest (ubuntu) 37 秒 → failure-identity 19 秒、直近 100 回で再実行 0・失敗 3）。並列（OS matrix・nano-apt の Python matrix・parity の並走）、原因の出力（reusable-junit-identity と producer-failed、全 6 報告を expected-reports に宣言）、時間の素材（各ジョブの JUnit）、cli_args / xprobe の vendor、毎時の定時を agents-drift だけに絞る条件は使用済みで、手元実測（Python 3.13、pytest）は tests + ci/tests が 183 passed・9.5 秒、最重は CommittedStoreTests の 3.4 秒と小さく、並列・時間・キャッシュで減らせる試行は見当たらない。候補（効果小・未実装）: 台帳の store.jsonl だけを変える push が毎時 CI の全 9 ジョブと Pages の再配備（deploy 42 秒）を起こすが、その変更が関わる命題は CommittedStoreTests（保管済み項目のハッシュ一致）と guide の再生成だけなので、親の classify-changes（suite_paths は現状 PR のみ）を push にも使えるかを親側で確かめ、PythDRagoras の conditions でジョブごとの命題を宣言してから絞るのが次の一手（壁時計への効果は未計測）。命題（PythDRagoras）・集計（SakAnalytics）・概念（ONTO）・入口（OLNM）は ci.yml とテストで未使用で当てはめ先は未確認、過去の赤 3 回の failure-identity 成果物の中身と hosted のテスト単位の内訳はこの環境から取得できず未確認。
+
+## CIRF-cli_args
+
+- 🕒 最終確認: 2026-12-13T19:59:02Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main 7b01537 は緑（直近 97 回で失敗 1・再実行 0。push の run 48990978360 は約 2 分・最長は core portability (macos) 84 秒で、同じ 272 件の pytest が windows 22 秒に対し macos 56.5 秒。どのテストが重いかは timing.json の成果物を取得できず未確認）。並列（OS×Node の matrix）・時間と原因の出力（reusable-junit-identity と負例の negative-failure-identity、失敗した run 48809476403 も再実行なしで test_fleet の assert まで読めた）・入口（scripts/ci_checks.py、OLNM が cli_args.py を vendor）は使用済み、判定（SakAnalytics）と概念（ONTO）は当てはまらず、保管は uv と docker の層キャッシュで足りている。候補は命題の集合被覆（PythDRagoras 32be43f の set_cover_min で宣言可能）: push では core portability (windows/macos) が node bridge (windows-latest・macos-latest / node latest) と同じ test_node_bridge.py 23 件＋node --test 22 件を同じ OS・Node latest・Python 3.15 で再実行しており、matrix の exclude で 2 ジョブ（計 72 ジョブ秒、実測は同 run）を外せるが、tests/test_fleet.py の test_compatibility_matrix_and_required_report_identities_are_preserved が 6 本の node レポートを必須として固定しているため所有者の判断待ちで未実装。
+
+## CIRF-DRAgoWing
+
+- 🕒 最終確認: 2026-12-13T20:59:40Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main 8877f8a は緑、開いている PR なし（CI 直近 300 回で失敗 17・再実行 0。push の run 49125565842 は約 74 秒で最長は pytest (3.15) 41 秒、手元では 380 passed・2 skipped が 16.8 秒、最重は tests/test_fleet.py の test_no_top_level_vendor_package_imports 2.2 秒で、時間を減らす余地は小さい）。原因の出力（reusable-junit-identity と producer-failed。pytest の失敗 9 回はすべて再実行なしで FAILED 行まで読め、うち 5 回は 12/04 の test_no_sibling_subproject_imports で push ごとに別の違反）・並列（Python 3.12/3.15 の matrix）・入口（scripts/ci_checks.py、cli_args / gh_identity / yourself の vendor）は使用済み、PythDRagoras と SakAnalytics の vendor は製品用で CI の命題宣言・集計には未使用（効果は未確認）、概念（ONTO）は固定 SHA の実グラフを 1 件のテストで使用、保管は uv キャッシュで足りており、hosted の timing.json は取得しておらずテスト単位の実測は手元のみ。候補は命題の母集団の差: follow-main が main へ push する前の検査（ci_checks.py follow-main-check、AOI_ROOT のみ）は、手元の同条件で 378 passed・4 skipped となり、push の CI が実行する ONTO 実グラフ（tests/test_graph_spine.py）と CCCC 配布検査（tests/test_distribution.py）の 2 件が未実行のまま「🔁 follow own main」が入り、その SHA には push の CI も走らない（8877f8a・03534bf は CI 実行 0 件、次の全件実行は 07:17 の定時か次の人手の push）。次の一手: follow-main-check に ci.yml と同じ ONTO 固定 SHA と CCCC distribution.py の配置を渡して 2 件を未確認から実行済みにできるか（固定 SHA を二重に持たない形で）を所有者と決めること、および CI でも常に skip される test_ffss.py の FFSS_ROOT 検査を未確認として扱うこと。自動 push の判定を変えるため今回は未実装。
+
+## CIRF-Err-o-RoadRunner
+
+- 🕒 最終確認: 2026-12-13T22:14:53Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 32d9bf4cfb8a3836ff243b9a6607c80b3db2a9a0
+- 📝 メモ: main d93d716 は緑、開いている PR なし（CI 直近 223 回で失敗 9・再実行 1。失敗 9 回中 5 回は定時の follow-main 候補検査で、直近 2 回は ONTO 追従時の errlib.knowledgegraph.relation_cycles 欠落、20e07ce で解消済み）。原因の出力の観点で、follow-main が残す候補 JUnit（junit-follow-main-<attempt>、run 49115249380 と 49028289990 で各約 130 KB）が failure-identity（junit-py* のみ）に取り込まれず、毎時 lane の 49115249380 では存在しえない junit-py3.15 / 3.x を期待して collector 自体も失敗していたため、TopOntoLogy の main と同じ宣言の follow-main-failure-identity を ci.yml に追加し、failure-identity の needs から follow-main を外して母集団を分けた（push 後の run 49170399526 は actionlint enforce-rfp を含め全ジョブ緑、手元の全テストは 9206 passed・87 skipped。新 collector は候補検査が落ちた定時実行でだけ動くため実際の取り込みは未確認、試行回数・時間の変化は未計測）。命題条件（PythDRagoras conditions）・判定（SakAnalytics）・並列（NagoyAction role_tests / parallel）・概念（ONTO）は tests/test_collect_integration.py が固定 SHA の実物で使用済み、入口（ci_test_runner.py と cli_args）・保管（uv キャッシュ）も使用済みで OLNM / CCCC の追加は当てはまらず、時間は「Tests with JUnit」が 215〜322 秒で最長・hosted の timing.json はこの環境から取得できず未計測（手元では test_combo_mutation_script_zero_survivors 43 秒と、sentinel / squad / benchmarks の約 5 秒級 20 件で計 94 秒）。次の一手: 次に follow-main が落ちた run で follow-main-failure-identity-<attempt> の取り込みを確かめること、約 5 秒級のテストが hosted でも同じ待ちかを timing.json で確かめて原因（sentinel の待機）を特定すること、push 時に check_mutations の version / partial 工程と全件 pytest が同じ変異検査を重ねていないかを命題で宣言して確かめること。
+
+## CIRF-FluidFullSpeedSimulation
+
+- 🕒 最終確認: 2026-12-13T23:02:37Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main 94ca715 は緑・開いている PR なし。実測: 全テスト約 182 秒のうち既定引数の全 35 実験が約 98 秒（E27 が 33 秒、functools.cache で 1 回に済み）で、同じ全量を pytest 3.15 と runtime 3 ジョブ（3.12・Windows・macOS、JUnit なし）が matrix で並列に回す（並列・failure-identity は使用済み、命題/SakAnalytics/ONTO/NagoyAction/junit_timing/CCCC/OLNM 入口は未使用）。直近の main の赤 3 回中 2 回（12/09・12/12）は Windows だけの test_vendored_files_match_the_lock で、ロック対象が .gitattributes の -text 外にあり CRLF 化したもの。runtime は PR では走らないためマージ後に約 3.5 分かけて初めて分かり、JUnit がなく原因はログ読みになる。次の一手: 親 tools/fleet_check.py の check_lock に js_adopt._gitattributes_covers 相当の「ロックの destination は -text」検査を寄せ（全利用側に効くため親で要レビュー、手元の写しは作らない）、Linux の PR 時点で名前付きで落とす。failure-identity の成果物の中身は取得できず未確認、時間短縮の効果は未計測。
+
+## CIRF-gh_identity
+
+- 🕒 最終確認: 2026-12-14T00:04:29Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: e7633a8eaf767909b58e401f1467ef8a31f50dcc
+- 📝 メモ: 原因の出力: run-tests の stdlib 段（python -S unittest）が落ちると pytest が走らず JUnit が無かったのを、両段を必ず実行して非 0 を保つ形に直した（push 実行 49182203831 緑、所要時間への影響は未計測）。判定・時間・原因は共通の reusable-junit-identity（EoRR の identity/timing）で使用済み、入口は OLNM の ghi あり、並列は parity と changes が並走済みで vendor-locked→test の直列（約 20 秒＋起動待ち）を外せるかは意図が未確認、キャッシュは setup-uv のみで当てはまらない。次の一手: 命題（PythDRagoras conditions / set-cover）と概念（ONTO）の宣言は tests に無く、test_core.py が unittest と pytest で 2 回走る重複（95 件・約 0.3〜2 秒）を含めて集合被覆で外せるかを確かめる。
+
+## CIRF-Ironmate
+
+- 🕒 最終確認: 2026-12-14T01:03:19Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 5979b833450aa785f6a1dba88b13427143f95172
+- 📝 メモ: 原因の出力: 日次(33 20)の failure-identity が follow-main の候補 JUnit(junit-follow-main-<attempt>)を想定外と数え、12-09〜12-13 の 5 日連続で無言の exit 1 だったため、artifact-pattern を expected-reports の 6 本に限定（push CI 49188669253 緑・actionlint 緑、日次での緑は次回 20:33 UTC まで未確認、所要時間は未計測）。時間・並列・入口・保管は使用済み（共有 collector の timing.json、test 約 70 秒と Marp 約 80 秒の並列ジョブ、ci_checks.py の 1 コマンド、nano_apt と uv のキャッシュ）、命題・判定・概念（PythDRagoras / SakAnalytics / ONTO の CI 宣言）は未使用で未確認。次の一手: follow-main の候補 JUnit を候補 SHA で Err に渡す別の収集の接続と、毎時実行で follow-main だけが失敗したときの expected-reports（今は 6 本が欠落扱い）、および親 import-reports が incomplete の理由を標準エラーに出すこと。
+
+## CIRF-MAKIMONO
+
+- 🕒 最終確認: 2026-12-13T15:31:36Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 97ab33c5a9b1e095cdd080e86a4b3d36f8765a22
+- 📝 メモ: 定時 follow-main が、ascii_artist・markdown の main が動くたびに receipt 不一致で赤になっていた（vendor.lock.json と render_sources.json が同じ commit / blob を二重に持つ）。after を scripts/ci_checks.py follow-main-after の 1 コマンドにし、ロックから receipt を写すようにした。push 後の CI は緑、定時 follow-main での実発火は未確認（次回 06:29 JST 頃）。ほかの観点（命題・並列・時間）は未確認。
+
+## CIRF-markdown
+
+- 🕒 最終確認: 2026-12-14T02:04:06Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: a922e75e69cc22dcc53f4d846fe9f3bf93e2594e
+- 📝 メモ: main は緑・開いている PR なし（CI 直近 300 回で失敗 2・再実行 0、push の run 49165689166 は約 71 秒で経路は changes 5 秒 → resolve-vendor 9 秒 → test 35 秒 → failure-identity 13 秒、手元の全 pytest は 1700 passed・24 秒で最重 3.1 秒と時間を減らす余地は小さい）。命題の母集団の差を実装: 定時 follow-main の候補検査が tests/mirror の npm ci をせず、follow-main が書き換える AGENTS.md を読む JS ミラー 10 件が skip のまま main へ push されていた（run 49166371421 は 1689 passed・18 skipped、その push に push の CI は走らず、12/09 の赤 48251797396 は AGENTS.md のリンクで links-markdown-it が落ちた実例）ので、follow-main-check で ci.yml と同じ npm ci を cli_args 経由で実行するようにした（手元で 1702 passed・8 skipped と負例を確認、push 後の run 49195564763 は全ジョブ緑、hosted の npm ci の所要時間と定時での実発火は未計測・未確認）。原因の出力（reusable-junit-identity と producer-failed、失敗 2 回とも再実行なしで FAILED 行まで読めた）・並列（parity / runtime / frontend / vendor-locked の並走）・入口（scripts/ci_checks.py と cli_args）・保管（uv キャッシュ）は使用済み、PythDRagoras・SakAnalytics・ONTO・NagoyAction の CI 宣言と OLNM 入口は未使用で当てはめ先は未確認、hosted の timing.json は取得できず未計測。次の一手: Vendor locked baseline の pytest（1689 件）は同じ ubuntu・3.15 の test（1700 件）の真部分集合で、12/11 の赤 48809493142 は両方が同じ 3 件で落ちた重複試行なので、ascii_artist と合わせて親の baseline 契約（tests/test_fleet.py が固定）を「再生成の一致」に絞れるか所有者と決めること、test が同じ検査を繰り返す resolve-vendor の直列約 10 秒（test_tooling.py が needs を固定）と、failure-identity が locked-junit / frontend-junit-all を取り込まない点、follow-main 候補の JUnit（junit-report 未宣言）も同じ判断に含めること。
+
+## CIRF-myon-bioinformatics
+
+- 🕒 最終確認: 2026-12-14T03:08:16Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 20cb6ce4fee0a19deab3893883f296691b3be4f6
+- 📝 メモ: Python tests（ci.yml）は直近 58 回すべて緑・再実行 0・開いている PR なしだが、定時の 3 系統が赤だった。命題・原因の出力の観点で 1 件実装: 「Update README stats」の follow-main が 12/11〜12/14 の 4 日連続で赤（run 49188884572 ほか）だった原因は、tests/test_audit_pages.py の assertNotIn('style.css', ledger) が PySaiyanWeBoo main の埋め込みスクリプト box.style.cssText に当たる誤検知で、既に使っている BlueProbe の link[rel=stylesheet] の href が空という断定に直した（手元で現行ロックと PSWB/BlueProbe/BTK を main に追従させたロックの両方で 2518 passed・26 skipped、負例も確認、push 後の run 49202769523 は緑。定時 follow-main の緑と uv.lock の追従再開は次回 01:00 UTC 頃まで未確認、所要時間は未計測）。原因の出力（reusable-junit-identity と producer-failed）・並列（compare / pytest / vendor-portability / stdlib-floor の並走）・保管（uv キャッシュ）は使用済み、PythDRagoras・SakAnalytics・ONTO・NagoyAction・yourself は tools と tests で使用済みだが ci.yml の命題宣言としては未確認、OLNM 入口は当てはめ先未確認。時間は pytest (3.15) ジョブが 143〜184 秒で最長経路、手元の全件 185 秒は最重でも 6.4 秒の長い裾で hosted の timing.json は取得できず未計測。次の一手: 「Vendor consumer lock reconciliation」定時の Duplicate files 工程が 12/12〜12/14 の 3 日連続で標準エラーに理由を出さず exit 1（run 49188532526、理由は artifact の duplicate-files.json にしか無い）なので失敗理由を 1 行出すこと、「Parent child CI」定時が 4 日連続で赤なのは DRAgoWing・github.io・PythDRagoras・yourself の adopted_baseline_audit_failure による head 保留で親の baseline 見直し（所有者判断）が要ること、pytest 全件を独立な群に分けてネイティブ matrix に載せられるかを実測の timing で確かめること。
+
+## CIRF-myon-bioinformatics.github.io
+
+- 🕒 最終確認: 2026-12-14T11:47:34Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: d19c48d25e1bfde31634e3e9c4160cc8967ff6f9
+- 📝 メモ: 直列の解消: browser ジョブの「前面ページ」（main の成功 4 回で 250〜317 秒、run 49249847185 ほか）を World 4 分割と同じ parallel グループへ移した。PR の run 49276741444 で browser 583 秒・グループ 432 秒（前面ページ 432 秒、World 241〜355 秒）。変更前は前面ページ + World グループで 569〜662 秒を直列に使っていた。前面ページが落ちても World は走り JUnit が残る。次の一手: 残る直列はチャット 34 秒・Studio 53 秒。前面ページ（並列時 432 秒）が最長経路なので、分割か別ジョブ化が候補（未計測）。前面ページ工程の JUnit 追加は未実装。
+
+## CIRF-NagoyAction
+
+- 🕒 最終確認: 2026-12-14T04:58:04Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main f6cc624 は緑（直近100実行で失敗は 12/11 の push 1 件のみ・再実行なし）。命題・判定・概念・原因の出力・入口・保管は実物で使用済み（rfp-contract が PythDRagoras conditions／SakAnalytics metrics／ONTO／EoRR を取得、failure-identity は producer-failed 付き、vendor に cacherecycle・yourself）で、並列は matrix と独立ジョブ済み、push 49191844509 の実測は pytest 3.15 が 89 秒（Test with JUnit 69 秒、723 件）で最長、日次は local-ci 144 秒。候補: 実プロバイダ検証 15 件は rfp-contract の unittest（JUnit なし）でしか走らず（pytest ジョブでは skip）、赤のとき failure-identity に testcase が渡らないので、test_rfp_workflow.py／test_parallel.py の結果を既存の junit-role-py* 成果物へ JUnit として足し expected-reports に加える（-S の stdlib 境界を保てる出力方法の確認が先）。set_cover_min（PythDRagoras 32be43f）は未使用だが重複は env なし 16 件・約 1 秒で効果小、テスト別時間（identity/timing.json）は成果物ホストに届かず未確認。
+
+## CIRF-nvd_nist_known_vulns
+
+- 🕒 最終確認: 2026-12-14T05:59:04Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main 765620b は緑・開いている PR なし（CI 直近 100 回で再実行 0、push の赤は 12/05・12/09・12/11 の 3 回でいずれも再実行なしで FAILED 行まで読め、定時の赤は 0）。原因の出力（reusable-junit-identity と producer-failed、5 報告を expected-reports に宣言）・並列（Python 3.12/3.15 と OS 3 種の matrix、parity の並走）・時間の素材（各ジョブの JUnit）・保管（uv キャッシュ）・変更検出・毎時を agents-drift だけに絞る条件・cli_args / xprobe の vendor は使用済みで、手元実測（Python 3.13）は全 pytest が 96 passed・3 skipped・2.95 秒（最重 0.97 秒）、follow-main の候補検査も push の test と同じ 99 件を実行済み（run 49116409379）なので、テスト自体と母集団の差で減らせる試行は見当たらず、PythDRagoras・SakAnalytics・ONTO・NagoyAction・CCCC の CI 宣言と OLNM 入口は未使用で当てはめ先は未確認、hosted の timing.json は取得しておらず未計測。候補（未実装）: 実測ではジョブの実行は最長経路で計約 75 秒なのに、changes → resolve-vendor → test → failure-identity の 4 段直列が段ごとにランナー待ちを受け、空いている回は 81〜85 秒（run 48698427507・49153908701）、混んだ回は 297〜685 秒（run 48455309008・48818295318・48811851535、待ちだけで各段 30〜258 秒）になるので、test が既に行う vendor_sync check と重なる resolve-vendor の直列 1 段を外せるか（tests/test_fleet.py と親の vendor 証跡契約が needs を固定しており所有者判断、効果は未計測）、あわせて Locked development の 3 OS が Node 26 を用意せず Node 対応 2 件を常に skip している（96 passed・3 skipped）のを未確認として扱うか実行させるか、follow-main の候補 JUnit（junit-report 未宣言、宣言時は failure-identity の artifact-pattern を 5 本に限定する必要あり）を決めるのが次の一手。
+
+## CIRF-OneLaunchNumerousModules
+
+- 🕒 最終確認: 2026-12-14T06:58:03Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main bbc7552 は緑で開いた PR なし、直近 100 実行の main に失敗・再実行なし（再実行は PR 1 件のみ）。命題・条件（PythDRagoras set-cover/conditions）、並列（native background/wait）、概念（ONTO）、原因（failure-identity + producer-failed）、保管（CCCC cache・nano_apt）、入口はすでに使用、SakAnalytics は未使用で当てはまらない、EoRR junit_timing は collector 経由の出力内容が未確認。実測（push 49156226713、test 90 秒）: zsh 導入 20 秒のうち apt update が約 12 秒・取得は 1 秒未満なので nano_apt --archives のキャッシュは効かない。次の一手: zsh 導入を setup-node/setup-uv（計約 7 秒）の前に移し既存の native background + wait で重ねる（効果は未計測、ci.yml の変更なので未実装）。
+
+## CIRF-ONTO
+
+- 🕒 最終確認: 2026-12-14T07:59:25Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 2bfc24dcc9fbd0e8afa6434a0f00dcc35a685192
+- 📝 メモ: 原因の出力・並列: consumer マトリクス(3.12/3.15)に fail-fast: false を入れ、片方の失敗でもう片方の結論と JUnit が打ち切られないようにした（親 docs/junit-identity.md の定めどおり。実行 48809382224 で 3.15 が cancelled になっていた。push 後の実行 49239725868 は緑、失敗時の挙動と時間は未計測）。命題・条件は PythDRagoras conditions を vendor 済みだが呼び出しは tests/test_onto_path.py のみ、時間・原因は reusable-junit-identity を使用済み、入口は OLNM の onto あり、SakAnalytics・CaChereCyCle は当てはまらない（全体 40 秒前後・各レグ 16〜21 秒で削る余地が小さい）。次の一手: 毎時の schedule 実行（agents-drift だけ動き約 7 秒）が実行履歴 85 件中の大半を占めるので、失敗の母集団を push/PR と分けて読めるかを確かめる。
+
+## CIRF-OnTautoLogy
+
+- 🕒 最終確認: 2026-12-14T09:08:05Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main d092a08 は緑・開いている PR なし（CI 直近 142 回で失敗 5・再実行 0。push の赤 4 回は全テストの JUnit から、12/11 の定時 follow-main の赤はログ 1 行（relation_cycles の import 欠落）から、再実行なしで原因まで読めた。push 49113365550 は約 161 秒で test 71 秒 → graph-exchange 57 秒 → failure-identity 17 秒、手元の全テストは 47 秒で最重は test_formal_bridge の 2 件計 14 秒）。使用済み: 命題・条件（PythDRagoras conditions / set_cover_min）、概念（ONTO ontolib）、原因と時間（reusable-junit-identity・producer-failed・timing.json）、並列（redis・actionlint の並走、graph-exchange の matrix）、保管（CCCC nano_apt・uv キャッシュ）、入口（olnm ontautology）で、SakAnalytics と NagoyAction の実行制御は ci.yml では未使用（効果は未確認）。候補 2 件: ①push と定時では graph-exchange が test の出力を使わないのに needs: test で直列に待つ（PR の経路分類を test ジョブに置いたため。外したときの短縮は未計測）、②3.12 の床の工程が落ちると 3.15 の全テストと junit-py3.15 が出ない。②は a53676b で実装したが tests/test_fleet.py の SharedJUnitHandoffTests が全テストの if を固定し steps.<id>.outcome の連結を禁じていて CI が赤になり、d092a08 で取り消した（取り消し後の run 49250327043 は緑）ので、次の一手は契約テストごと変えるかを所有者が決めること。
+
+## CIRF-PySaiyanWeBoo
+
+- 🕒 最終確認: 2026-12-14T09:57:24Z
+- 🏷 判定: 🟡 候補あり
+- 🔗 コミット: —
+- 📝 メモ: main 4608c62 は 7 ワークフローとも緑・再実行 0（直近 100 実行の赤は 567fa10e の CI と Platform matrix の各 1 件で、後続で解消済み）。命題/判定/概念/保管/原因の出力は使用済み（ci_checks.py が PythDRagoras conditions・SakAnalytics・yourself・ONTO・CCCC を SHA 固定で取得、ci.yml は failure-identity に producer-failed を宣言、nano_apt と apt/uv キャッシュあり）、OLNM 入口は当てはまらない。候補は並列と時間: Local Gradio DOM の gradio-dom ジョブが実測 17分44秒で、うち「Pages in Chromium」465秒と「Pylab retention 60 cycles」484秒が直列（2 実行で同傾向）。この 2 工程を OLNM #80 の background/wait かネイティブ matrix で重ねられるかが次の一手だが、retention はヒープ計測と壁時計の期限を持ち、2 vCPU での同時実行の独立性は未確認・短縮幅は未計測のため実装は見送り。gradio-dom.yml は JUnit を出すのが test_gradio_dom だけで collector が無く、Pages/retention が赤のとき再実行なしで原因まで読めるかも未確認。
+
+## CIRF-PythDRagoras
+
+- 🕒 最終確認: 2026-12-14T11:54:04Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 5c09a8af9499db6908b33c5a363d955cc40888b8
+- 📝 メモ: 原因の出力: follow-main の候補の JUnit を残して follow-main-failure-identity へ渡し（a09b26b）、所有者の指示で下限 3.12 の回帰 2 本を unittest から pytest に替えて junit-py3.12 を既存の収集へ渡した（5c09a8a、push 後の CI は緑で収集は 2 本の報告を受理、落ちたときの経路は CI では未観測、時間の変化は未計測）。並列・時間: push の CI は全体で約 70 秒、pytest 工程は 18〜25 秒でジョブはすでに並んでおり当てはまらない。次の一手: テスト本体の unittest.TestCase（15 ファイル）と docs の unittest 実行例を pytest に寄せるかは所有者に確認中、CI ジョブの命題宣言（自前の conditions / set-cover）・SakAnalytics での集計・ONTO・CCCC・OLNM の入口は未確認。
+
+## CIRF-QueRyu
+
+- 🕒 最終確認: 2026-12-14T12:08:45Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: db972490aea402ba04920264def661e4a6660664
+- 📝 メモ: 直列の解消: 実施。重い工程は pytest 9〜13 秒・failure-identity 22 秒だけで、ジョブの受け渡しが支配的（全体 72〜115 秒）。changes の後ろで待っていた resolve-vendor（7 秒）の needs を外して並走にした（契約テストは needs を固定せず、手元 297 passed、--rfp findings 0、push 後の 49281053898 は actionlint を含め緑）。効果は未計測: 変更前の changes 開始→pytest 開始は 33/16/14 秒（49255770748/49112635011/49103924773）、変更後は 129 秒だがランナー待ちが 1 ジョブ 50〜165 秒の混雑中（全体 488 秒）で比較にならない。ほかの観点: 入口は scripts/ci_checks.py（cli_args）、原因の出力は reusable-junit-identity（EoRR）、依存の同定は gh_identity、対象の絞り込みは classify-changes を使用済み。07:47 の定時の赤（49238246447、failure-identity の Import bounded reports）は #145 で対処済みだが日次の定時ではまだ未確認。PythDRagoras の命題宣言・SakAnalytics の集計・ONTO・CCCC の出力再利用は未確認。次の一手: 混雑のない push 2〜3 回で changes 開始→pytest 開始を測り直し、縮んでいなければ db97249 を取り消す。12-15 07:30 の定時で failure-identity が緑かを見る。
+
+## CIRF-SakAnalytics
+
+- 🕒 最終確認: 2026-12-14T12:58:15Z
+- 🏷 判定: ⚪ 見送り
+- 🔗 コミット: —
+- 📝 メモ: 直列の解消: 当てはまらない。main 0caa2c0 の push 実行 4 回（49281981471 / 49116720763 / 48952869633 / 48818199887）で、resolve-vendor 6〜13 秒の後に pytest ジョブ 61〜74 秒（うち pytest 工程 38〜49 秒）・Vendor dispatch 20〜33 秒・actionlint 15〜18 秒がすでに並列、parity 8〜10 秒は独立、collect 12〜20 秒が最後で、needs はどれも実際の出力（Aoi の SHA、変更分類）に依存している。待ち行列のない実行は全体 102〜115 秒。残る重い所は pytest 工程だけ（手元 43 秒、上位 3 件で 14.5 秒: seed 監査 6.2 秒、moshimo_pool r21 4.6 秒、league_laboratory 3.7 秒）で、分割には pytest-xdist の追加か matrix 分割と expected-reports・tests/test_fleet.py の契約の書き換えが要り、ジョブの準備約 20 秒に対して得が小さいため見送り（未計測）。ほかの観点: 原因の出力は使用中（12/12・12/13 の 07 時の赤は follow-main の証跡と failure-identity で再実行なしに test_no_sibling_imports まで読め、005ec05 で解消済み）、命題は conditions / pythdragoras を vendor してテストで使用中、保管は cacherecycle を proposition_seed_audit で使用中、判定は自リポジトリが提供元、概念と OLNM の入口は未確認。次の一手: 所有者が pytest の分割を望む場合だけ契約の書き換えを判断する。
+
+## CIRF-SciSeqInfSuites
+
+- 🕒 最終確認: —
+- 🏷 判定: ❔ 未確認
+- 🔗 コミット: —
+- 📝 メモ: —
+
+## CIRF-TalkCompress
+
+- 🕒 最終確認: —
+- 🏷 判定: ❔ 未確認
+- 🔗 コミット: —
+- 📝 メモ: —
+
+## CIRF-TaxOntOy
+
+- 🕒 最終確認: —
+- 🏷 判定: ❔ 未確認
+- 🔗 コミット: —
+- 📝 メモ: —
+
+## CIRF-TopOntoLogy
+
+- 🕒 最終確認: —
+- 🏷 判定: ❔ 未確認
+- 🔗 コミット: —
+- 📝 メモ: —
+
+## CIRF-xprobe
+
+- 🕒 最終確認: —
+- 🏷 判定: ❔ 未確認
+- 🔗 コミット: —
+- 📝 メモ: —
+
+## CIRF-yourself
+
+- 🕒 最終確認: —
+- 🏷 判定: ❔ 未確認
+- 🔗 コミット: —
+- 📝 メモ: —
