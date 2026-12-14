@@ -212,7 +212,7 @@
 
 ## CIRF-yourself
 
-- 🕒 最終確認: —
-- 🏷 判定: ❔ 未確認
-- 🔗 コミット: —
-- 📝 メモ: —
+- 🕒 最終確認: 2026-12-14T19:04:57Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: a3ca708b3c786f0b15fb24b05b0edac00409129b
+- 📝 メモ: 直列の解消=解消した（工程の中の直列）: main の push 成功 4 回（49283310404 / 49188021848 / 48990949631 / 48930740207）で、ジョブは changes 5〜6 秒 → resolve-vendor 10〜20 秒 → test（3 OS の matrix で同時、43〜104 秒）→ failure-identity 14〜24 秒、runtime・TLS・parity は最初から同時で、resolve-vendor → test は vendor-snapshot 成果物の実依存なので needs は組み替えない。重いのは test の単一工程「Test with branch coverage」（ubuntu 17〜28 秒 / macos 33〜50 秒 / windows 41〜60 秒）で、手元の --durations では 22 秒中 12 秒が test_mutation_script_zero_survivors（37 個の変異体を子プロセスの pytest で 1 つずつ）だったため、scripts/runner_fingerprint_mutations.py を標準ライブラリの ThreadPoolExecutor（yourself.resource_facts の usable_cpus、上限 4）で同時実行にし、共有の書き込み先 .pytest_cache は -p no:cacheprovider で外した（一時フォルダと受領証は変異体ごとに別、ワークフローと契約テストは無変更）。実測: 手元でスクリプト単体 10.6〜12.5 秒 → 6.2〜6.4 秒、CI の同じ工程は変更後の実行 49367148869（緑、1 回だけ）で ubuntu 16 秒 / macos 13 秒 / windows 44 秒で、macos は短くなったが ubuntu と windows は変更前の幅の端〜内側なので効果は未確定。ほかの観点: 原因の出力は failure-identity と runtime-log-handoff（producer-failed つき）を使用済みで、直近 100 実行の赤 2 件（48809518069 push、48883803372 定時 follow-main）はどちらも証跡が残り再実行 0、入口と判定の材料は xprobe の受領証・cli_args を使用済み、保管は uv キャッシュを使用済み、命題（PythDRagoras）・判定（SakAnalytics）・時間（EoRR junit_timing）・概念・OLNM の入口は未確認。次の一手: 変更後の実行をあと 2〜3 回読んで 3 OS の秒数を確かめ（windows が縮まない・不安定なら取り消す）、windows の残り約 40 秒を JUnit の testcase 時間で特定する。
