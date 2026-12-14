@@ -205,10 +205,10 @@
 
 ## CIRF-xprobe
 
-- 🕒 最終確認: —
-- 🏷 判定: ❔ 未確認
+- 🕒 最終確認: 2026-12-14T17:58:09Z
+- 🏷 判定: ⚪ 見送り
 - 🔗 コミット: —
-- 📝 メモ: —
+- 📝 メモ: main 54bafca は緑・開いている PR なし（main の push 直近 40 回は成功 38・失敗 2〔12/9・12/11〕・再実行 0）。直列の解消: 当てはまらない。成功した push 実行 4 回（49283298356 / 49189049166 / 48925977417 / 48919128510）で changes 5〜11 秒・Node-only 6 本 9〜59 秒・Vendor locked baseline 13〜17 秒・Python result parity 14〜22 秒・actionlint 6〜9 秒（49283298356 だけ setup-node が 140 秒で 154 秒、ランナー側の揺れ）は needs なしで同時に始まり、直列は test の needs: changes（5〜11 秒）と最後の failure-identity collect 15〜25 秒だけ。最重は pytest 3 レーンの「Test with branch coverage」1 工程で ubuntu 29〜33 秒・macOS 35〜54 秒・Windows 48〜58 秒（ジョブ 47〜90 秒）、同じジョブ内のほかの工程は各 5 秒以下。changes の選択結果を使うのは Windows / macOS だけで（scripts/run_coverage_tests.py は Linux では常に全件＋分岐網羅 90%）、ubuntu レーンは changes を待つ実依存がないが、外すにはジョブを分ける必要があり全体を決める Windows レーンは実依存なので見送り（未計測）。時間: 手元（54bafca、2 コア、網羅なし）で 1148 件＋2637 subtests が 25.4 秒、最重は tests/test_relocation_probe.py の 1 件 2.4 秒で、分ける重いテストはない（手元の Node が 22 のため Node 26 必須の 1 件だけ失敗、CI とは無関係）。原因の出力: 使用済み（自前の xprobe.py --junit による failures.json と、producer-failed つきの共有 failure-identity。失敗した 48809274823 / 48229596987 でも test-report-*・failure-identity・investigation・handoff の成果物が残っていた）。命題に近い選択実行は親の classify-changes と cli_args の suite_paths、入口は scripts/run_coverage_tests.py と cli_args・yourself・Ironmate xml_structure の vendor を使用済み。PythDRagoras・SakAnalytics・NagoyAction・OLNM・CaChereCyCle は ci.yml では未使用で、30 秒前後の 1 工程では減らす試行が見当たらず効果は未確認。次の一手: Windows の網羅つき工程が 90 秒を超えたら共有コレクタの timing.json で重いテストを特定して再訪、実装なし。
 
 ## CIRF-yourself
 
