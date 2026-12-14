@@ -191,10 +191,10 @@
 
 ## CIRF-TaxOntOy
 
-- 🕒 最終確認: —
-- 🏷 判定: ❔ 未確認
+- 🕒 最終確認: 2026-12-14T16:57:05Z
+- 🏷 判定: ⚪ 見送り
 - 🔗 コミット: —
-- 📝 メモ: —
+- 📝 メモ: 直列の解消は当てはまらない: main d501c1e の push 実行 4 回（49281990087 / 48881019983 / 48818227582 / 48811802417）で Python result parity 9〜11 秒・test 25〜36 秒（最重の pytest 工程 14〜22 秒）・actionlint 7〜27 秒は needs なしで独立に走り、全体 56〜424 秒の差はランナー待ちで工程の直列ではない（定時の follow-main→test は test が follow-main の生成コミットを検査する実依存）。原因の出力は EoRR failure-identity（producer-failed 宣言つき）と生 JUnit 保管、入口は scripts/ci_checks.py と親の再利用ワークフロー（actionlint --rfp / follow-main / compare-python-results）で使用済み、命題・判定・保管は 124 テスト 1 工程 20 秒前後では減らす試行がなく当てはまらない、テスト単位の時間（junit_timing）は未確認。次の一手: pytest 工程が 60 秒を超えたら junit_timing で重いテストを特定してから再訪、実装なし。
 
 ## CIRF-TopOntoLogy
 
