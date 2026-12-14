@@ -9,10 +9,10 @@
 
 ## CIRF-Aoi
 
-- 🕒 最終確認: 2026-12-13T15:03:49Z
-- 🏷 判定: 🟡 候補あり
-- 🔗 コミット: —
-- 📝 メモ: main の CI は直近25回すべて初回で緑（再実行なし）で、約5分のうち pytest 工程が257秒（run 49115491530）。命題条件（C004 の compare_condition）・判定（SakAnalytics）・原因の出力（reusable-junit-identity と producer-failed）・入口（OLNM の dry-run）は使用済み、並列は効果小（pytest 後の独立工程は実測で計約10秒）、ONTO の役割宣言と CCCC の再利用は ci.yml では未使用で効果は未確認。時間は手元実測（2f5a319、Python 3.15、2コア、EoRR junit_timing）で case 合計290.7秒のうち tests/test_child_registry.py::test_mutations_all_killed が87.4秒（174変異体ごとに pytest 子プロセス、上限4の並列と --maxfail=1 は導入済み）、次が test_epsilon_generality の46.4秒；hosted の JUnit はこの環境から取得できず hosted の内訳は未計測。次の一手: 変異体ごとの kill テストと所要時間を実測し、PythDRagoras の set_cover_min で求めた最小の kill 集合を先に走らせて変異1件あたりの試行を縮められるかを検証する（効果は未計測、今回は実装なし）。
+- 🕒 最終確認: 2026-12-14T20:19:43Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 0909eb3da08b9df152dd7c8da36119bd62956187
+- 📝 メモ: 直列の解消=解消した: pytest ジョブの「Test with JUnit」は 1 本の pytest が全件を直列に走らせ、main の push 4 回（実行 49334712701 / 49322116127 / 49309580824 / 49302901214）で 262 / 294 / 288 / 214 秒・ジョブ 298 / 326 / 322 / 245 秒と CI の最長経路だった（ほかのジョブは 7〜34 秒ですでに同時、needs は changes の出力への実依存）。手元の JUnit（2 コア）で case 合計 308.6 秒のうち tests/test_child_registry.py 87.4 秒と tests/test_epsilon_generality.py 49.7 秒が 44% を占めたので、test ジョブを matrix lane: [main, heavy] に分け、全件実行のときだけこの 2 モジュールを別ランナーで同時に走らせた（変異検査が 4 並列で CPU を使い切るため同じランナーの parallel グループは避けた。差分で絞った実行は main の 1 レーンのまま）。変更後の実行 49381940397（緑、1 回だけ）は同じ工程が main 137 秒・heavy 121 秒（同時）、ジョブ 167 秒・140 秒、実行全体は 259〜344 秒 → 214 秒（ランナー待ち約 45 秒を含む）。テストは main 2338 件＋heavy 335 件＝従来の 2673 件（手元）、JUnit は junit-py3.15 と junit-py3.15-heavy に残り、failure-identity の expected-reports と契約テスト tests/test_workflows.py は同じコミットで新しい構造に書き換えた（ジョブ名は「pytest (Python 3.15, main / heavy)」に変わる）。ほかの観点: 命題条件（C004 の compare_condition）・判定（SakAnalytics）・原因の出力（reusable-junit-identity と producer-failed）・入口（OLNM の dry-run）は使用済み、概念（ONTO の役割宣言）と保管（CCCC の再利用）は ci.yml では未使用で効果は未確認、hosted のテスト単位の時間（timing.json）は未取得。次の一手: 変更後の実行をあと 2〜3 回読んで 2 レーンの秒数を確かめる（遅い・不安定なら取り消す）、heavy の残り（変異検査 174 件、手元 81 秒）を PythDRagoras の set_cover_min で最小の kill 集合から先に走らせて縮められるか検証する（未計測）、失敗時に heavy 側の JUnit が failure-identity に取り込まれることは赤の実行が出たときに確かめる。
 
 ## CIRF-ascii_artist
 
