@@ -16,10 +16,10 @@
 
 ## CIRF-ascii_artist
 
-- 🕒 最終確認: 2026-12-13T15:58:30Z
-- 🏷 判定: 🟡 候補あり
-- 🔗 コミット: —
-- 📝 メモ: main ad143b2 は緑（run 49130051572、約 4 分、最長は Locked development (windows-latest) 101 秒）。並列（matrix）・時間（共有コレクタの junit_timing）・原因の出力（failure-identity：27f8f8d の Windows の赤は再実行なしで「環境変数が 32767 文字超」まで読め、e57647b で修正済み）・入口（OLNM ascii_artist）・SakAnalytics（capture_pages の metrics）は使用済みで、ONTO/OnTautoLogy と CCCC の出力再利用は当てはまらない／未確認。候補は命題・集合被覆：test (3.12) と Vendor locked baseline (3.12) が同じ ubuntu・3.12 で全 pytest（手元 3.13 で 523 passed・35 秒、CI のステップ 37〜42 秒）を二重に走らせ、runtime (ubuntu, 3.12) の -S unittest も test (3.12) と重なるので、PythDRagoras の conditions / set-cover で各ジョブの命題を宣言し baseline を「GitHub からの再生成の一致」だけに絞れるかを親の Vendor locked baseline 契約と照らして確かめるのが次の一手（壁時計への効果は未計測、開いている PR #227〜#230 が作業中のため未実装）。未確認：その赤の回だけ Windows の pytest ステップが 531 秒（通常 75 秒）かかった理由、および成果物のホストに届かず timing.json の中身。
+- 🕒 最終確認: 2026-12-14T22:11:44Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 168594cce9086078d90827c6d033c8a1a3638599
+- 📝 メモ: 直列の解消＝解消した：Pages の build が 1 つのブラウザで約 35 群の検査と 22 枚の撮影を直列に実行しており（capture の工程 101〜108 秒・build 137〜150 秒・全体 174〜178 秒、run 49190694189 / 49212318895 / 49255605986）、matrix lane: [figures, layout] の別ランナーに分けて figures 47 秒・layout 71 秒の同時実行（build 86 / 111 秒、全体 147 秒、run 49404880024、計測は 1 回）になった。受領書と BTK check-capture-evidence はレーンごと、22 枚の合計と重複なしは tests/test_tooling.py で固定、公開は figures だけ・deploy は全レーンの成功待ちのまま。同じ push の CI（run 49404881078、actionlint ジョブ含む）も緑で、手元では NagoyAction actionlint --rfp（1a0ea07、Node 26.15.0）と pytest 851 passed を確認（actionlint 本体は手元に取得できず CI のジョブで確認）。ほかの観点は前回の判定を引き継ぎ今回は再確認していない（並列 matrix・時間 junit_timing・原因の出力 failure-identity・入口 OLNM・SakAnalytics は使用済み、ONTO/OnTautoLogy は当てはまらない）。次の一手：最長になった layout（71 秒、手元では軸 50 秒＋状態グリッド 25 秒）を 2 レーンに割るか、CI 側で最長の Locked development (windows-latest)（87〜115 秒、うち pytest 63〜74 秒）の分割、Chromium の導入 20〜25 秒×2 レーンの CCCC 再利用（未確認）、および前回の候補（test (3.12) と Vendor locked baseline (3.12) の全 pytest 二重実行を PythDRagoras の conditions / set-cover で整理）。
 
 ## CIRF-BlueProbe
 
