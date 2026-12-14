@@ -198,10 +198,10 @@
 
 ## CIRF-TopOntoLogy
 
-- 🕒 最終確認: —
-- 🏷 判定: ❔ 未確認
+- 🕒 最終確認: 2026-12-14T15:58:42Z
+- 🏷 判定: ⚪ 見送り
 - 🔗 コミット: —
-- 📝 メモ: —
+- 📝 メモ: 直列の解消: 当てはまらない。main 8f56c71 は緑・開いている PR なし（直近 100 実行で失敗は 12/11 の push 2 件のみ・再実行 0）。push の成功実行 4 回（49281873538 / 49124397818 / 49120573935 / 48992117379）で test (3.x) 71〜112 秒・Python result parity 10〜34 秒・actionlint 6〜20 秒は同時に始まり、failure-identity の collect 12〜22 秒だけが最後、test の needs: follow-main は日次に候補 SHA を受け取る実依存（日次 49162460111 は follow-main 34 秒→test 84 秒）。重いのは test の「Run tests with native JUnit and coverage」1 工程 61〜94 秒だけで後続の inference / regenerate / taxontoy-table は各 4 秒未満、中身は coverage 付きの単一 pytest なので、分けるには pytest-xdist の追加か matrix 分割と coverage combine・expected-reports・tests/test_fleet.py の契約の書き換えが要り、ジョブ準備に対して得が小さく見送り（未計測）。時間: 手元（2 コア、coverage なし）で 294 passed・5017 subtests が 42.3 秒、最重は tests/test_onto_relocation.py::test_cli_rejects_old_layout_dependency 8.6 秒（xprobe relocation_probe を十数回、子プロセスを直列）で次点は 2.4 秒以下、hosted の timing.json は未取得。ほかの観点: 原因の出力は使用済み（failure-identity と follow-main-failure-identity、producer-failed つき。12/11 の 48809458819 は再実行なしで test_fleet の FAILED 行まで読めた）、命題・判定・並列は NagoyAction role_tests / checkout_scope_report・PythDRagoras・SakAnalytics を ci_checks.py とテストが使用、概念は ONTO 固定 SHA の実グラフ、保管は vendor の cacherecycle（expected の ccz アーカイブ）を使用、入口は scripts/ci_checks.py と cli_args、OLNM と yourself は未使用で未確認。次の一手: 同じ test_onto_relocation が test（3.x）と parity（3.12、工程 12〜18 秒）で 2 回走る分は対応下限の確認として意図されたもの（bdcf489）なので残し、relocation_probe の独立な観測を xprobe 側で束ねられるかを提供元で検討する（効果は未計測）。
 
 ## CIRF-xprobe
 
