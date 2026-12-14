@@ -86,10 +86,10 @@
 
 ## CIRF-MAKIMONO
 
-- 🕒 最終確認: 2026-12-13T15:31:36Z
+- 🕒 最終確認: 2026-12-14T21:21:15Z
 - 🏷 判定: ✅ 実施済み
-- 🔗 コミット: 97ab33c5a9b1e095cdd080e86a4b3d36f8765a22
-- 📝 メモ: 定時 follow-main が、ascii_artist・markdown の main が動くたびに receipt 不一致で赤になっていた（vendor.lock.json と render_sources.json が同じ commit / blob を二重に持つ）。after を scripts/ci_checks.py follow-main-after の 1 コマンドにし、ロックから receipt を写すようにした。push 後の CI は緑、定時 follow-main での実発火は未確認（次回 06:29 JST 頃）。ほかの観点（命題・並列・時間）は未確認。
+- 🔗 コミット: 387d608742e1f4f408ecde0475c9c47b7b047ed2
+- 📝 メモ: 直列の解消=解消した: test (3.15, 26.15.0) の「Test」は 1 本の pytest が全件を直列に走らせ、main の push 5 回（実行 49392889795 / 49298124341 / 49283287311 / 49273622845 / 49255779849）で 366 / 311 / 343 / 423 / 328 秒・ジョブ 445 / 365 / 395 / 478 / 377 秒と CI の最長経路だった（3.12.15 の行は Test 186〜224 秒、ほかのジョブは 4〜25 秒）。実行 49298124341 のログの進行行の時刻で 309.6 秒のうち約 173 秒が tests/test_browser_modules.py の実 npm / WASM ビルド（MAKIMONO_JS_ADOPT があるときだけ走る 10 件。手元 2 コアの JUnit でも case 合計 218 秒中 147 秒）だったので、test の matrix に 3 行目（3.15、lane: browser_modules）を足してこのモジュールだけを別ランナーで同時に走らせ、もとの 3.15 の行は 3.12.15 の行と同じくその 10 件を skip する形にした（新しいジョブ・ファイル・依存なし、既存 2 行のジョブ名・needs・権限・起動条件は不変）。変更後の実行 49394190158（緑、1 回だけ）は Test が 3.15 本体 146 秒・browser_modules 176 秒（同時）、ジョブ 191 秒・227 秒、実行全体は 421〜518 秒 → 285 秒で、最長経路は 3.12.15 の行（Test 217 秒・ジョブ 237 秒）に移った。件数は本体 1844 passed / 35 skipped ＋ レーン 94 passed（変更前 1854 passed / 25 skipped の差 10 件がレーン側で実行。コミット本文の「差 26 件」は手元の環境由来の skip を含む数で、hosted の実数は 10 件）、JUnit は junit-python-3.15-node-26.15.0-browser_modules を加えた 3 本が failure-identity に届き（expected-reports に追加）、成果物 makimono-browser-modules は同じ名前でレーンから上がり、契約テスト tests/test_budget.py・test_fleet.py・test_tooling.py は同じコミットで新しい構造に書き換えた。Chromium の導入（24〜26 秒）は 3.15 の 2 行で 1 回ずつになりランナー合計時間は増える。ほかの観点: 並列（matrix）・原因の出力（reusable-junit-identity と producer-failed）・時間（共有コレクタの timing.json、ただし成果物のホストに届かず中身は未確認）・保管（CCCC を vendor で使用、setup-uv のキャッシュ）は使用済み、命題条件（PythDRagoras）・判定（SakAnalytics）・概念（ONTO）・入口（OLNM）は ci.yml では未使用で当てはめ先は未確認。前回の follow-main-after（97ab33c）の後、日次の follow-main（実行 49166613093、2026-12-13T21:31Z）は after と pytest（1815 passed）を通ったあと最後の git の工程で赤（receipt 不一致ではない。原因は未読）、その後の毎時の追従（「🔁 follow own main」の 3 コミット）は緑で入っている。次の一手: 変更後の実行をあと 2〜3 回読んで 2 レーンの秒数を確かめる（遅い・不安定なら 387d608 を取り消す）、3.12.15 の行で進行 54〜67% の区間が約 136 秒かかる（3.15 では同じ区間が約 72 秒）モジュールを JUnit で特定して同じ形のレーンにできるか確かめる、test の needs にある vendor-locked（9〜17 秒＋ランナー待ち、出力への依存なし）は契約テストが検証の門として固定しているので外すかどうかは所有者の判断にする。
 
 ## CIRF-markdown
 
