@@ -177,10 +177,10 @@
 
 ## CIRF-SciSeqInfSuites
 
-- 🕒 最終確認: —
-- 🏷 判定: ❔ 未確認
-- 🔗 コミット: —
-- 📝 メモ: —
+- 🕒 最終確認: 2026-12-14T14:13:43Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 5aecafedd827909a2105c605672d694545f90131
+- 📝 メモ: 直列の解消=解消した: test ジョブで pytest（48〜80 秒）の後に待っていた stdlib unittest（27〜46 秒）を Actions ネイティブの parallel グループ 1 つにまとめ、同じ工程の合計が 3.15 レーンで 117 秒（75+42、実行 49303664495）→ 80 秒、3.12 レーンで 82 秒（51+31）→ 38 秒、ジョブは 152→110 秒・94→49 秒（変更後は実行 49305275587 の 1 回だけ。3.15 では取り合いで unittest が 42→60 秒に伸びたが合計は短い）、JUnit 4 本と failure-identity は従来どおり残り、契約テスト tests/test_fleet.py は同じコミットで新しい構造に書き換えた。ほかの観点: 原因の出力は failure-identity（producer-failed つき）を使用済み、保管は uv キャッシュと CaChereCyCle の提供元を使用済み、命題（pytest と stdlib unittest が同じ 818 件を 2 回走らせている重複を PythDRagoras set-cover で外せるか）・判定（SakAnalytics）・時間（EoRR junit_timing）・概念・入口（OLNM）は未確認。次の一手: 変更後の実行をあと 2〜3 回読んで秒数を確かめる、test の needs: vendor-lock（10〜14 秒の待ち、データ依存なし）を外せるか契約と合わせて検討する、同じ 818 件の二重実行を命題で整理する。
 
 ## CIRF-TalkCompress
 
