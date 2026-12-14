@@ -16,10 +16,10 @@
 
 ## CIRF-ascii_artist
 
-- 🕒 最終確認: 2026-12-14T22:11:44Z
+- 🕒 最終確認: 2026-12-14T22:26:51Z
 - 🏷 判定: ✅ 実施済み
-- 🔗 コミット: 168594cce9086078d90827c6d033c8a1a3638599
-- 📝 メモ: 直列の解消＝解消した：Pages の build が 1 つのブラウザで約 35 群の検査と 22 枚の撮影を直列に実行しており（capture の工程 101〜108 秒・build 137〜150 秒・全体 174〜178 秒、run 49190694189 / 49212318895 / 49255605986）、matrix lane: [figures, layout] の別ランナーに分けて figures 47 秒・layout 71 秒の同時実行（build 86 / 111 秒、全体 147 秒、run 49404880024、計測は 1 回）になった。受領書と BTK check-capture-evidence はレーンごと、22 枚の合計と重複なしは tests/test_tooling.py で固定、公開は figures だけ・deploy は全レーンの成功待ちのまま。同じ push の CI（run 49404881078、actionlint ジョブ含む）も緑で、手元では NagoyAction actionlint --rfp（1a0ea07、Node 26.15.0）と pytest 851 passed を確認（actionlint 本体は手元に取得できず CI のジョブで確認）。ほかの観点は前回の判定を引き継ぎ今回は再確認していない（並列 matrix・時間 junit_timing・原因の出力 failure-identity・入口 OLNM・SakAnalytics は使用済み、ONTO/OnTautoLogy は当てはまらない）。次の一手：最長になった layout（71 秒、手元では軸 50 秒＋状態グリッド 25 秒）を 2 レーンに割るか、CI 側で最長の Locked development (windows-latest)（87〜115 秒、うち pytest 63〜74 秒）の分割、Chromium の導入 20〜25 秒×2 レーンの CCCC 再利用（未確認）、および前回の候補（test (3.12) と Vendor locked baseline (3.12) の全 pytest 二重実行を PythDRagoras の conditions / set-cover で整理）。
+- 🔗 コミット: 7d482121848facf1bdf4d0d6db8690af91413ca0
+- 📝 メモ: 直列の解消＝解消した（168594cce9086078d90827c6d033c8a1a3638599）：Pages の build が 1 つのブラウザで約 35 群の検査と 22 枚の撮影を直列に実行しており（capture の工程 101〜108 秒・build 137〜150 秒・全体 174〜178 秒、run 49190694189 / 49212318895 / 49255605986）、matrix lane: [figures, layout] の別ランナーに分けて figures 47 秒・layout 71 秒の同時実行（build 86 / 111 秒、全体 147 秒、run 49404880024、計測は 1 回）になった。受領書と BTK check-capture-evidence はレーンごと、22 枚の合計と重複なしは tests/test_tooling.py で固定、公開は figures だけ・deploy は全レーンの成功待ちのまま。同じ push の CI（run 49404881078、actionlint ジョブ含む）も緑で、手元では NagoyAction actionlint --rfp（1a0ea07、Node 26.15.0）と pytest 851 passed を確認（actionlint 本体は手元に取得できず CI のジョブで確認）。ほかの観点は前回の判定を引き継ぎ今回は再確認していない（並列 matrix・時間 junit_timing・原因の出力 failure-identity・入口 OLNM・SakAnalytics は使用済み、ONTO/OnTautoLogy は当てはまらない）。次の一手：最長になった layout（71 秒、手元では軸 50 秒＋状態グリッド 25 秒）を 2 レーンに割るか、CI 側で最長の Locked development (windows-latest)（87〜115 秒、うち pytest 63〜74 秒）の分割、Chromium の導入 20〜25 秒×2 レーンの CCCC 再利用（未確認）。命題・試行の重複＝解消した（7d48212、所有者が対話で承諾）：Vendor locked baseline (3.12) から test (3.12) と重なる全 pytest を外し、再生成（recreate）と vendor 証跡だけにした。ジョブは 59〜72 秒 → 11 秒（run 49407948934、計測は 1 回、CI と Pages は緑）、全体は最長が windows のため 153 秒で変わらず。根拠は recreate の前後検査（blob SHA と SHA-256）、手元で再生成の変更 0 件、両経路の全 pytest 870 件の名前と結果の一致（手元は Python 3.13、3.12 と CI の JUnit 同士は未確認）。失うものは、resolve-vendor が落ちて test が走らない回に 3.12 の pytest 結果が残らないこと。
 
 ## CIRF-BlueProbe
 
