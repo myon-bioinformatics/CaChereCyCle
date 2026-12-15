@@ -128,10 +128,10 @@
 
 ## CIRF-OneLaunchNumerousModules
 
-- 🕒 最終確認: 2026-12-14T06:58:03Z
-- 🏷 判定: 🟡 候補あり
-- 🔗 コミット: —
-- 📝 メモ: main bbc7552 は緑で開いた PR なし、直近 100 実行の main に失敗・再実行なし（再実行は PR 1 件のみ）。命題・条件（PythDRagoras set-cover/conditions）、並列（native background/wait）、概念（ONTO）、原因（failure-identity + producer-failed）、保管（CCCC cache・nano_apt）、入口はすでに使用、SakAnalytics は未使用で当てはまらない、EoRR junit_timing は collector 経由の出力内容が未確認。実測（push 49156226713、test 90 秒）: zsh 導入 20 秒のうち apt update が約 12 秒・取得は 1 秒未満なので nano_apt --archives のキャッシュは効かない。次の一手: zsh 導入を setup-node/setup-uv（計約 7 秒）の前に移し既存の native background + wait で重ねる（効果は未計測、ci.yml の変更なので未実装）。
+- 🕒 最終確認: 2026-12-15T12:05:44Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 6aafd771dcf2b8cc3721617801eb921fd4d59d43
+- 📝 メモ: 直列の解消=解消した: test ジョブの通常テストは 1 本の pytest が全ファイルを直列に走らせ、main の push 4 回（実行 49513987496 / 49506471457 / 49502323985 / 49497143652）で 38 / 49 / 45 / 53 秒・ジョブ 78 / 85 / 102 / 91 秒と最も重い工程だった（ほかのジョブは 6〜28 秒ですでに同時、failure-identity の needs は結果への実依存）。手元の JUnit（2 コア、合計 45.4 秒）で tests/test_input_assistance.py 17.4 秒と tests/test_docs.py 8.1 秒が 56% を占めたので、この 2 ファイルを既存の native background の形で別工程（id shell-tests-long、reports/junit-long.xml）に分け、残りと同時に走らせた（一時フォルダ・OLNM_HOME・UV_TOOL_DIR はテストごとに別、ポートなし、JUnit は別ファイル、手元で 139 件の名前と結果が分ける前と一致）。変更後の実行 49535389786（緑、1 回だけ）は長い方 22 秒・残り 19 秒（同時）で待ち 22 秒、ジョブ 68 秒（この回は zsh 導入が 22 秒と長め）、実行全体は 102〜130 秒 → 98 秒。failure-identity の expected-reports に junit-py3.x/junit-long.xml を足し、契約テスト tests/test_fleet.py と README を同じコミットで合わせた（NagoyAction actionlint --rfp は Node 26.15.0 で findings 0 件）。前回の候補（zsh 導入を Node / uv の用意と重ねる）は所有者側の 6cab795（#100）で実施済み。未確認: CI の JUnit 成果物の中身は取得できず件数は手元だけ、横断監査（PR・日次）が digest で読む junit.xml は長い 2 ファイルを除いた分になる、PR・日次の経路での秒数は未計測。ほかの観点: 命題・条件（PythDRagoras）、概念（ONTO）、原因（failure-identity + producer-failed）、保管（CCCC nano_apt）、入口は使用済み、SakAnalytics は当てはまらない、EoRR junit_timing の出力内容は未確認、baseline と test の二重実行は vendor-locked ジョブがなく当てはまらない。次の一手: push では live 検査（12〜18 秒）が junit.xml を読まないのに通常テストの後に直列なので、横断監査の有無で工程を分けて重ねられるかを確かめる（未実装）。
 
 ## CIRF-ONTO
 
