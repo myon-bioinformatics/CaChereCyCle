@@ -114,10 +114,10 @@
 
 ## CIRF-NagoyAction
 
-- 🕒 最終確認: 2026-12-14T04:58:04Z
-- 🏷 判定: 🟡 候補あり
-- 🔗 コミット: —
-- 📝 メモ: main f6cc624 は緑（直近100実行で失敗は 12/11 の push 1 件のみ・再実行なし）。命題・判定・概念・原因の出力・入口・保管は実物で使用済み（rfp-contract が PythDRagoras conditions／SakAnalytics metrics／ONTO／EoRR を取得、failure-identity は producer-failed 付き、vendor に cacherecycle・yourself）で、並列は matrix と独立ジョブ済み、push 49191844509 の実測は pytest 3.15 が 89 秒（Test with JUnit 69 秒、723 件）で最長、日次は local-ci 144 秒。候補: 実プロバイダ検証 15 件は rfp-contract の unittest（JUnit なし）でしか走らず（pytest ジョブでは skip）、赤のとき failure-identity に testcase が渡らないので、test_rfp_workflow.py／test_parallel.py の結果を既存の junit-role-py* 成果物へ JUnit として足し expected-reports に加える（-S の stdlib 境界を保てる出力方法の確認が先）。set_cover_min（PythDRagoras 32be43f）は未使用だが重複は env なし 16 件・約 1 秒で効果小、テスト別時間（identity/timing.json）は成果物ホストに届かず未確認。
+- 🕒 最終確認: 2026-12-15T10:08:02Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: 353b44b5fea64e188d11322db34b52120fa38f36
+- 📝 メモ: 直列の解消=解消した（効果は小さめ・1 回だけの実測）: pytest ジョブの「Test with JUnit」は 1 本の pytest が全件を直列に走らせ、main の push 4 回（実行 49498001784 / 49474940605 / 49458887478 / 49424169822）で 3.12 が 72 / 51 / 61 / 62 秒・3.15 が 65 / 69 / 73 / 60 秒、ジョブ 71〜99 秒、実行全体 133〜142 秒（49424169822 だけランナー待ちで 231 秒）と最長経路（resolve-vendor 14〜21 秒 → pytest → failure-identity 15〜21 秒）の中心だった（ほかのジョブは 7〜58 秒ですでに同時、test の needs は Aoi の SHA への実依存）。手元の JUnit（2 コア、Python 3.12）で case 合計 77.4 秒のうち tests/test_localci.py 20.3 秒と tests/test_worker.py 15.0 秒が 46% だったので、この 2 ファイルを親（bba4aa8）と同じ background 工程＋wait で残りと同時に走らせた（ジョブ・matrix・ジョブ名・needs・権限は変えず、JUnit は junit-py<版> に junit.xml と junit-long.xml の 2 本、expected-reports に追加、契約テストを tests/test_localci.py に追加し 4 通りの壊し方で失敗を確認）。変更後の実行 49514480356（緑、1 回だけ）は同じ試験工程が 3.12 で 50 秒（long 41 秒と同時）・3.15 で 40 秒（long 35 秒と同時）、ジョブ 74 / 67 秒、実行全体 122 秒。手元では直列 83 秒 → 同時 41〜42 秒で、テスト 733 件の名前と結果は直列と一致、actionlint --rfp（Node 26.15.0）は findings 0。3.12 の 50 秒は変更前の下限（51 秒）と並ぶので、効果の確定にはあと 2〜3 回の実行が要る。ほかの観点は前回（2026-12-14）から変わらず: 命題・判定・概念・原因の出力・入口・保管は使用済み、baseline と test の二重実行は当てはまらない（vendor-locked ジョブなし）。次の一手: 変更後の push 実行をあと 2〜3 回読み、縮まない・不安定なら 353b44b を取り消す。残り側が先に落ちた回に junit-long.xml が成果物に残るかを赤の実行で確かめる。次に長いのは setup-node 7〜9 秒と resolve-vendor 待ち約 20 秒。前回の候補（実プロバイダ検証 15 件の unittest 結果を junit-role-py* へ JUnit として足す）は未着手。
 
 ## CIRF-nvd_nist_known_vulns
 
