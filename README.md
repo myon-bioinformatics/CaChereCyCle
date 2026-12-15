@@ -227,6 +227,11 @@ sudo python3 -S ci/nano_apt.py --list scripts/apt-ci-fonts.txt --install --stric
 python -S -m unittest discover -s ci/tests -p 'test_nano_apt.py' -v
 ```
 
+同じプロセスで既に `yourself.diagnose()` を実行した場合は、
+`nano_apt.main(argv, os_release=facts["os_release"])` でその回の観測を渡せる。
+未観測の `None` や空辞書も再取得しない。省略時は標準ライブラリだけで取得する。
+証跡には ID と VERSION_ID の文字列だけを残し、インストール判定には使わない。
+
 - 入力は明示的なパッケージ一覧、全体64KiB上限と厳格な構文チェック。
 - dpkg-queryによる読取専用判定と、任意の `--install` / `--download-only`。
 - 既存のapt署名インデックス検証、制限付きリトライ、.debキャッシュ、状態・SHA-256証跡、失敗停止を保持。

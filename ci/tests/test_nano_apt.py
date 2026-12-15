@@ -68,26 +68,38 @@ class NanoAptFixture:
         path.write_text(text, encoding="utf-8")
         return str(path)
 
-    def call(self, args, fake, euid=0, which=None):
+    def call(self, args, fake, euid=0, which=None, **kwargs):
         which = FAKE_BIN if which is None else which
         out = io.StringIO()
         with patch.object(nano.subprocess, "run", fake), \
                 patch.object(nano.shutil, "which", lambda name, path=None: which.get(name)), \
                 patch.object(nano.os, "geteuid", lambda: euid), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(self.err):
-            code = nano.main(args)
+            code = nano.main(args, **kwargs)
         return code, (json.loads(out.getvalue()) if out.getvalue() else None)
 
 
 class NanoAptTests(NanoAptFixture, unittest.TestCase):
-    def test_os_receipt_uses_only_release_identity(self):
+    def test_os_receipt_reuses_only_current_observation(self):
+        args = ["--list", self.lst("a.txt", "git\n")]
         release = {"ID": "debian", "VERSION_ID": "13", "HOME_URL": "private"}
-        with patch.object(nano.platform, "freedesktop_os_release", return_value=release) as observe:
-            self.assertEqual(nano.os_info(), {"id": "debian", "version_id": "13"})
-            observe.assert_called_once_with()
-        with patch.object(nano.platform, "freedesktop_os_release", side_effect=OSError):
-            self.assertEqual(nano.os_info(), {})
+        with patch.object(nano.platform, "freedesktop_os_release",
+                          side_effect=[{"ID": "ubuntu"}, OSError(), UnicodeError()]) as observe:
+            for supplied, expected in ((release, {"id": "debian", "version_id": "13"}),
+                                       (None, {}), ({}, {}), ({"ID": 1, "VERSION_ID": "9"}, {"version_id": "9"})):
+                _, result = self.call(args, Fake({}), os_release=supplied)
+                self.assertEqual(result["os"], expected)
+            observe.assert_not_called()
+            for expected in ({"id": "ubuntu"}, {}, {}):
+                self.assertEqual(self.call(args, Fake({}))[1]["os"], expected)
+            self.assertEqual(observe.call_count, 3)
 
+    def test_empty_list_never_queries_the_entire_database(self):
+        fake = Fake({})
+        code, result = self.call(["--list", self.lst("empty.txt", "# empty\n"), "--install"], fake)
+        self.assertEqual((code, result["status"], result["before"], result["to_install"]),
+                         (0, "satisfied", {}, []))
+        self.assertEqual(fake.calls, [])
 
     def test_parse_comments_pins_and_merge(self):
         a = self.lst("a.txt", "# runtime\n\ntzdata\nlibblas3=3.12.1-6\n")
@@ -773,10 +785,6 @@ class AdoptionTests(NanoAptFixture, unittest.TestCase):
         code, result = self.call(['--list', self.groups()[0], '--install'], fake)
         self.assertEqual((code, result['status']), (3, 'failed'))
         self.assertEqual(len(fake.calls), 3)
-
-    def test_empty_list_currently_succeeds(self):
-        code, result = self.call(['--list', self.lst('empty.txt', '# comment\n'), '--install'], Fake({}))
-        self.assertEqual((code, result['status']), (0, 'satisfied'))
 
     def test_query_failure_stops_before_install(self):
         def broken(argv, **kw):
