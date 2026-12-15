@@ -37,10 +37,10 @@
 
 ## CIRF-CaChereCyCle
 
-- 🕒 最終確認: 2026-12-13T18:57:57Z
-- 🏷 判定: 🟡 候補あり
-- 🔗 コミット: —
-- 📝 メモ: main 7bc012e は緑（push の run 49145624331 は約 60 秒・9 ジョブ計 181 ジョブ秒、最長は unittest (ubuntu) 37 秒 → failure-identity 19 秒、直近 100 回で再実行 0・失敗 3）。並列（OS matrix・nano-apt の Python matrix・parity の並走）、原因の出力（reusable-junit-identity と producer-failed、全 6 報告を expected-reports に宣言）、時間の素材（各ジョブの JUnit）、cli_args / xprobe の vendor、毎時の定時を agents-drift だけに絞る条件は使用済みで、手元実測（Python 3.13、pytest）は tests + ci/tests が 183 passed・9.5 秒、最重は CommittedStoreTests の 3.4 秒と小さく、並列・時間・キャッシュで減らせる試行は見当たらない。候補（効果小・未実装）: 台帳の store.jsonl だけを変える push が毎時 CI の全 9 ジョブと Pages の再配備（deploy 42 秒）を起こすが、その変更が関わる命題は CommittedStoreTests（保管済み項目のハッシュ一致）と guide の再生成だけなので、親の classify-changes（suite_paths は現状 PR のみ）を push にも使えるかを親側で確かめ、PythDRagoras の conditions でジョブごとの命題を宣言してから絞るのが次の一手（壁時計への効果は未計測）。命題（PythDRagoras）・集計（SakAnalytics）・概念（ONTO）・入口（OLNM）は ci.yml とテストで未使用で当てはめ先は未確認、過去の赤 3 回の failure-identity 成果物の中身と hosted のテスト単位の内訳はこの環境から取得できず未確認。
+- 🕒 最終確認: 2026-12-15T01:01:26Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: c89f4d089743fb4b043d744cec335631d68a2dbd
+- 📝 メモ: 直列の解消=当てはまらない: main の push 4 回（実行 49425726507 / 49415177165 / 49408660153 / 49405754904）で 8 ジョブはすべて同時に始まり 7〜40 秒、最重の工程は unittest の「Run product tests with native JUnit」8〜15 秒（3 OS は matrix で同時）、直列なのは全 JUnit を集める failure-identity（17〜31 秒、needs は成果物への実依存）だけで、独立なのに待っている工程はない。試行回数（命題・条件）=実施: この台帳だけを変える毎時の push が CI の全 9 ジョブ（壁時計 56〜85 秒、3 OS を含む）を起動していたが、台帳を読むジョブはない（台帳を消しても tests + ci/tests の既存 183 件が通る・Pages と Lean の paths にも含まれない・親の locked_ci 登録なし）ので、ci.yml の push に paths-ignore をこの 1 ファイルだけ入れ、除外が 1 ファイルだけ・pull_request と schedule は絞らない・テストと ci が台帳を参照しないことを契約テストで固定した（c89f4d0、push の実行 49434142420 は 9 ジョブ緑・52 秒、NagoyAction actionlint --rfp は findings 0 件）。台帳だけの push で実際に起動しなくなることは未計測（この節を書く push で確かめる）。失うもの: 台帳だけの push の先頭コミットには push の CI 結果が付かない（毎時 49 分の定時は付く）。ほかの観点: 並列（OS / Python の matrix）・原因の出力（reusable-junit-identity と producer-failed、6 報告を expected-reports に宣言）・時間の素材（各ジョブの JUnit）・保管（自リポジトリ）・cli_args / xprobe の vendor は使用済み、判定（SakAnalytics）・概念（ONTO）・入口（OLNM）・PythDRagoras の conditions は ci.yml とテストで未使用で、全体が 60 秒前後のため当てはめる効果は未確認。baseline と test の二重実行は vendor-locked ジョブがなく当てはまらない。次の一手: store.jsonl だけの push（Pages の再配備を含む）を同じ形で絞れるかは、CommittedStoreTests と guide の再生成が読むため別に確かめる。
 
 ## CIRF-cli_args
 
