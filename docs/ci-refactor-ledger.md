@@ -177,10 +177,10 @@
 
 ## CIRF-SciSeqInfSuites
 
-- 🕒 最終確認: 2026-12-14T14:13:43Z
+- 🕒 最終確認: 2026-12-15T17:05:53Z
 - 🏷 判定: ✅ 実施済み
-- 🔗 コミット: 5aecafedd827909a2105c605672d694545f90131
-- 📝 メモ: 直列の解消=解消した: test ジョブで pytest（48〜80 秒）の後に待っていた stdlib unittest（27〜46 秒）を Actions ネイティブの parallel グループ 1 つにまとめ、同じ工程の合計が 3.15 レーンで 117 秒（75+42、実行 49303664495）→ 80 秒、3.12 レーンで 82 秒（51+31）→ 38 秒、ジョブは 152→110 秒・94→49 秒（変更後は実行 49305275587 の 1 回だけ。3.15 では取り合いで unittest が 42→60 秒に伸びたが合計は短い）、JUnit 4 本と failure-identity は従来どおり残り、契約テスト tests/test_fleet.py は同じコミットで新しい構造に書き換えた。ほかの観点: 原因の出力は failure-identity（producer-failed つき）を使用済み、保管は uv キャッシュと CaChereCyCle の提供元を使用済み、命題（pytest と stdlib unittest が同じ 818 件を 2 回走らせている重複を PythDRagoras set-cover で外せるか）・判定（SakAnalytics）・時間（EoRR junit_timing）・概念・入口（OLNM）は未確認。次の一手: 変更後の実行をあと 2〜3 回読んで秒数を確かめる、test の needs: vendor-lock（10〜14 秒の待ち、データ依存なし）を外せるか契約と合わせて検討する、同じ 818 件の二重実行を命題で整理する。
+- 🔗 コミット: 01c3bf273c65abe7f4e2ca7c548cf0c92c08654a
+- 📝 メモ: 直列の解消=解消した（今回 2 件目）: test（matrix 4 レーン）は vendor-lock の出力も成果物も使わないのに needs: vendor-lock で後ろに並んでいた（main の push 成功 4 回、実行 49547756317 / 49545648571 / 49544069365 / 49539889008 で Vendor lock 13 / 9 / 10 / 11 秒、実行の開始から最初の test レーン開始まで 23 / 145 / 168 / 15 秒、最後の test レーン終了まで 131 / 301 / 717 / 149 秒、実行全体 151 / 322 / 809 / 181 秒）ので needs を外して同時に始めた（01c3bf2）。変更後の実行 49596897738（緑、1 回だけ）は test 開始まで 2 秒・最後の test レーン終了まで 122 秒・実行全体 158 秒で、待ちは消えたが全体は failure-identity が 33 秒（従来 17〜29 秒）かかり従来の 151〜181 秒の範囲内＝全体の短縮はまだ言えない。Vendor lock の check・権限・if、failure-identity の needs と producer-failed は変えず、契約テスト tests/test_fleet.py に「test と vendor-lock は needs なし・check が残る・if が同じ」を足した（needs を戻すと落ちることを確認）、nagoyaction.py actionlint --rfp（1a0ea07、Node 26.15.0）findings 0 件、CI の actionlint も緑。失うもの: ロック不一致の回も test 4 レーンがランナー時間を使う（JUnit は残る）。前回の parallel グループ（5aecafe）の再計測: テストが 818→924 件に増え、グループは 3.15 レーン 71〜104 秒（pytest 71〜104・unittest 36〜54）、3.12 レーン 82〜111 秒（pytest 82〜111・unittest 76〜103、試験用提供元つき）で、直列の合計より短いまま。手元の 3.12 単独 pytest は 71.8 秒で最遅でも 9.0 秒と重さは全体に散っている（時間=手元の --durations で確認、EoRR junit_timing は未使用。成果物の zip はこの環境から取得できず CI の JUnit は未読）。ほかの観点: baseline と test の二重 pytest=当てはまらない（vendor-locked ジョブなし、親の locked_ci 登録なし）、原因の出力は failure-identity 使用済み、保管は uv キャッシュ使用済み、命題（pytest と stdlib unittest が同じ 924 件を同じレーンで 2 回走らせる重複を PythDRagoras set-cover で整理できるか）・判定（SakAnalytics）・概念・入口（OLNM）は未確認。次の一手: 変更後の実行をあと 2〜3 回読んで全体の秒数を確かめる、いまの最長経路は 3.12 レーンのグループ（82〜111 秒）＋ failure-identity なので、3.12 の unittest が 3.15 の約 2 倍かかる理由（試験用提供元のテスト）を JUnit で確かめ、同じ件数の二重実行を命題で整理する。
 
 ## CIRF-TalkCompress
 
