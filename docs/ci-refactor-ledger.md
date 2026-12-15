@@ -79,10 +79,10 @@
 
 ## CIRF-Ironmate
 
-- 🕒 最終確認: 2026-12-14T01:03:19Z
+- 🕒 最終確認: 2026-12-15T07:06:03Z
 - 🏷 判定: ✅ 実施済み
-- 🔗 コミット: 5979b833450aa785f6a1dba88b13427143f95172
-- 📝 メモ: 原因の出力: 日次(33 20)の failure-identity が follow-main の候補 JUnit(junit-follow-main-<attempt>)を想定外と数え、12-09〜12-13 の 5 日連続で無言の exit 1 だったため、artifact-pattern を expected-reports の 6 本に限定（push CI 49188669253 緑・actionlint 緑、日次での緑は次回 20:33 UTC まで未確認、所要時間は未計測）。時間・並列・入口・保管は使用済み（共有 collector の timing.json、test 約 70 秒と Marp 約 80 秒の並列ジョブ、ci_checks.py の 1 コマンド、nano_apt と uv のキャッシュ）、命題・判定・概念（PythDRagoras / SakAnalytics / ONTO の CI 宣言）は未使用で未確認。次の一手: follow-main の候補 JUnit を候補 SHA で Err に渡す別の収集の接続と、毎時実行で follow-main だけが失敗したときの expected-reports（今は 6 本が欠落扱い）、および親 import-reports が incomplete の理由を標準エラーに出すこと。
+- 🔗 コミット: 6fe46addb43534f4134a5dca339d54ac3b2283f1
+- 📝 メモ: 並列（直列の解消）: 最長経路の Marp ジョブ（97〜132 秒、実行 49233632234・49219691859・49178825955・48972347030・49387619889）で、apt 導入（17〜40 秒）が依存のない checkout 3 本・setup-uv・setup-node・uv sync・npm ci 2 本（19〜22 秒）の後ろに直列だったのを、apt の復元と導入を先頭へ移して導入を Actions ネイティブの background + wait にして解消した。変更後 1 回（49484397208、緑）: Marp ジョブ 75 秒、ジョブ開始から試験開始まで 48〜75 秒 → 31 秒、apt 導入 19 秒は全部ほかの準備の裏、failure-identity の開始は実行開始から 108〜143 秒 → 87 秒。Install locked Marp CLI tools は 5〜9 秒 → 11 秒（取り合いの可能性、1 回のみで未確定）。契約テストは無変更で緑、actionlint --rfp findings 0。前回の日次 failure-identity の修正は 12-14 20:40 の日次（49387619889）で緑を確認。時間・入口・保管は使用済み、命題・判定・概念は未使用で未確認。次の一手: 次の 2〜3 回の push/日次で Marp ジョブ秒と安定性を見て、遅い・不安定なら 6fe46ad を取り消す。今は test（59〜82 秒、うち全 pytest 26〜40 秒）と Marp の試験工程（39〜47 秒）が並ぶ最長経路なので、次は pytest の中の重い試験を junit_timing で読む。follow-main の候補 JUnit の接続は候補のまま。
 
 ## CIRF-MAKIMONO
 
