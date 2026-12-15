@@ -35,7 +35,7 @@ from what was there before (recorded in ``DIR.restored``, which a ``--download-o
 """
 from __future__ import annotations
 
-import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
+import argparse, hashlib, json, os, platform, re, shutil, subprocess, sys, time
 from contextlib import ExitStack; from pathlib import Path
 
 SCHEMA = "nano-apt/1"
@@ -298,15 +298,12 @@ def start_background(args):
 
 
 def os_info():
-    info = {}
+    # Same stdlib observation as yourself.diagnose, also in a standalone copy.
     try:
-        for line in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
-            key, _, value = line.partition("=")
-            if key in ("ID", "VERSION_ID"):
-                info[key.lower()] = value.strip().strip('"')
-    except OSError:
-        pass
-    return info
+        release = platform.freedesktop_os_release()
+    except (OSError, UnicodeError):
+        return {}
+    return {key.lower(): release[key] for key in ("ID", "VERSION_ID") if key in release}
 
 
 def main(argv=None):
