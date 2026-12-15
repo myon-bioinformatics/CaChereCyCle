@@ -149,10 +149,10 @@
 
 ## CIRF-PySaiyanWeBoo
 
-- 🕒 最終確認: 2026-12-14T09:57:24Z
-- 🏷 判定: 🟡 候補あり
-- 🔗 コミット: —
-- 📝 メモ: main 4608c62 は 7 ワークフローとも緑・再実行 0（直近 100 実行の赤は 567fa10e の CI と Platform matrix の各 1 件で、後続で解消済み）。命題/判定/概念/保管/原因の出力は使用済み（ci_checks.py が PythDRagoras conditions・SakAnalytics・yourself・ONTO・CCCC を SHA 固定で取得、ci.yml は failure-identity に producer-failed を宣言、nano_apt と apt/uv キャッシュあり）、OLNM 入口は当てはまらない。候補は並列と時間: Local Gradio DOM の gradio-dom ジョブが実測 17分44秒で、うち「Pages in Chromium」465秒と「Pylab retention 60 cycles」484秒が直列（2 実行で同傾向）。この 2 工程を OLNM #80 の background/wait かネイティブ matrix で重ねられるかが次の一手だが、retention はヒープ計測と壁時計の期限を持ち、2 vCPU での同時実行の独立性は未確認・短縮幅は未計測のため実装は見送り。gradio-dom.yml は JUnit を出すのが test_gradio_dom だけで collector が無く、Pages/retention が赤のとき再実行なしで原因まで読めるかも未確認。
+- 🕒 最終確認: 2026-12-15T13:28:31Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: b7d7a1f60a9a84da723bbdef579cb7197c6ad0a6
+- 📝 メモ: 直列の解消=解消済み（別の作業者の b7d7a1f、今回の実装なし）: 前回の候補だった Local Gradio DOM の「Pages in Chromium」と「Pylab retention 60 cycles」の直列（1 ジョブで実測 17 分 44 秒）は、matrix lane: [browser, retention] の 2 レーンに分かれていて、main の push 4 回（実行 49546096396 / 49544055395 / 49531456352 / 49526272871、すべて緑）で browser 507〜569 秒（うち Pages in Chromium 390〜456 秒）と retention 540〜575 秒（うち 60 サイクルの工程 488〜527 秒）が同時に走っていた。いま push 全体を決めているのは retention の 1 工程で、60 サイクルを順に回すヒープ計測なので分けられず、browser 側の Pages in Chromium を割っても全体は縮まないため、これ以上は当てはまらない。CI は changes 11 秒 → Vendor locked baseline 12〜18 秒 → tooling 138〜176 秒（Run pytest 133 秒）→ failure-identity 16〜24 秒で、tooling が baseline の検証済み vendor 成果物を受け取る実依存。baseline はもともと再生成と証跡だけで二重 pytest は当てはまらない。Platform matrix は 5 レーン同時で最長 firefox / desktop 392 秒（Photo studio 230 秒＋BrowserTestKit probe 127 秒が同じジョブ内で直列）だが、全体は Gradio DOM のほうが長いので候補どまり（短縮は未計測）。ほかの観点（前回から変化なし）: 命題・判定・概念・保管・原因の出力は使用済み（ci_checks.py が PythDRagoras conditions・SakAnalytics・yourself・ONTO・CCCC を取得、failure-identity に producer-failed、nano_apt と apt / uv キャッシュ）、OLNM 入口は当てはまらない。gradio-dom.yml は collector がなく、Pages / retention が赤のとき再実行なしで原因まで読めるかは未確認のまま。開いている PR #513 は作業中（検査の実行中）で、main も今日だけで複数の作業者のコミットが続いているため触っていない。次の一手: Gradio DOM が赤になった回が出たら、build/gradio-dom の証跡だけで原因まで読めるかを実行 ID で確かめる。
 
 ## CIRF-PythDRagoras
 
