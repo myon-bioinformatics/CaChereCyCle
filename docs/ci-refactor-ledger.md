@@ -107,10 +107,10 @@
 
 ## CIRF-myon-bioinformatics.github.io
 
-- 🕒 最終確認: 2026-12-14T13:29:53Z
+- 🕒 最終確認: 2026-12-15T16:18:25Z
 - 🏷 判定: ✅ 実施済み
-- 🔗 コミット: 611d0e47f478719988f0d319a065804fe08d6f18
-- 📝 メモ: 直列の解消（2 段階）: ① d19c48d で前面ページを World と同じ parallel グループへ（browser 703〜827 秒 → 583〜644 秒。ただし 1 台で 5 つの Chromium が取り合い、前面ページは 250〜317 秒 → 432〜474 秒に伸びた）。② 611d0e4 で browser を matrix lane: [front, world] の 2 レーン（別ランナー）に分けた。PR の run 49295687757 で browser (front) 401 秒（前面ページ 259 秒）・browser (world) 382 秒（グループ 328 秒）。証跡の成果物名は portfolio-browser-evidence-<lane>、JUnit と expected-reports は不変。次の一手: 片方のレーンに仕事がない変更でも準備（約 1 分）が走る点（static の出力からレーンを組めば省ける、未実装）。前面ページ工程の JUnit 追加は未実装。
+- 🔗 コミット: 0a6710a35c155a4198b8d17551038cd60a6b58aa
+- 📝 メモ: 直列の解消=解消した（3 段階目・実測 1 回）: main の成功 5 回（49541370132 / 49544088467 / 49547744448 / 49554618510 / 49567211111）で最長経路は static 88〜115 秒 → browser (front) 432〜579 秒（world は 358〜405 秒）で、front の中では「Check the front page in Chromium」が tests/test_front_page.py と tests/test_maps.py を 1 本の pytest で直列に走らせ 302〜401 秒だった。2 つはもともと module スコープの fixture で別々に stage・別々の Chromium を持つので、0a6710a（開いている PR #552 のブランチ、main には未マージ）で front レーンの parallel グループ 2 工程に分けた（ジョブ・ランナー・成果物は増やさず、-p no:cacheprovider、stage 先は tempfile、ポートは port 0、証跡は test-results/ の別フォルダ、契約テスト tests/test_fleet.py を同じコミットで合わせ 4 通りに壊して失敗を確認、actionlint --rfp findings 0）。実測: 同じ PR の変更前 3 回（49551295006 / 49564976695 / 49576947589）は同工程 321 / 396 / 320 秒・front ジョブ 465 / 572 / 468 秒・実行全体 613 / 698 / 598 秒、変更後 49585079678（緑、1 回だけ）は前面ページ 251 秒と地図 98 秒が同時でグループ 251 秒・front ジョブ 399 秒・world 387 秒・実行全体 525 秒、テストは前面 135 件成功 2 件スキップ・地図 48 件成功。ランナーの当たり外れ（302〜323 秒の回と 389〜401 秒の回）があるので、効果の確定にはあと 2〜3 回要る。ほかの観点: 命題は PythDRagoras の locale 命題を front で、並列は NagoyAction の分割（World 4 回）を、原因の出力は failure-identity（producer-failed つき）を、保管は uv と Chromium のキャッシュを使用済み、直近 100 実行で main の CI は成功 14・取消 5・失敗 0。判定（SakAnalytics）・時間（EoRR junit_timing）・概念・OLNM の入口は未確認。baseline と test の二重実行は当てはまらない（ci.yml に vendor-locked ジョブなし、Vendor lock は別ワークフロー）。次の一手: PR #552 のマージ後に main の 2〜3 回で秒数を確かめ、遅い・不安定なら 0a6710a を取り消す。残る front の直列は前面ページ 251 秒（--durations の上位は 25 / 14 / 13 秒で、あとは 5〜8 秒が並ぶ平らな分布）と、その前の chat 30〜39 秒・Studio 46〜62 秒なので、test_front_page.py を World と同じ NagoyAction の --localci-repeat 2 で 2 工程に分けるか、Studio を同じグループへ入れる（3〜4 個の Chromium の取り合いは実測で判断）。browser が static の試験 66〜88 秒を待つ点（計画だけ先に出せば省ける）と、前面ページ工程の JUnit 追加は未実装。
 
 ## CIRF-NagoyAction
 
