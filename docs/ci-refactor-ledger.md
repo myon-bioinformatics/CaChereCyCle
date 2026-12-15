@@ -163,10 +163,10 @@
 
 ## CIRF-QueRyu
 
-- 🕒 最終確認: 2026-12-14T12:08:45Z
+- 🕒 最終確認: 2026-12-15T13:57:25Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: db972490aea402ba04920264def661e4a6660664
-- 📝 メモ: 直列の解消: 実施。重い工程は pytest 9〜13 秒・failure-identity 22 秒だけで、ジョブの受け渡しが支配的（全体 72〜115 秒）。changes の後ろで待っていた resolve-vendor（7 秒）の needs を外して並走にした（契約テストは needs を固定せず、手元 297 passed、--rfp findings 0、push 後の 49281053898 は actionlint を含め緑）。効果は未計測: 変更前の changes 開始→pytest 開始は 33/16/14 秒（49255770748/49112635011/49103924773）、変更後は 129 秒だがランナー待ちが 1 ジョブ 50〜165 秒の混雑中（全体 488 秒）で比較にならない。ほかの観点: 入口は scripts/ci_checks.py（cli_args）、原因の出力は reusable-junit-identity（EoRR）、依存の同定は gh_identity、対象の絞り込みは classify-changes を使用済み。07:47 の定時の赤（49238246447、failure-identity の Import bounded reports）は #145 で対処済みだが日次の定時ではまだ未確認。PythDRagoras の命題宣言・SakAnalytics の集計・ONTO・CCCC の出力再利用は未確認。次の一手: 混雑のない push 2〜3 回で changes 開始→pytest 開始を測り直し、縮んでいなければ db97249 を取り消す。12-15 07:30 の定時で failure-identity が緑かを見る。
+- 📝 メモ: 直列の解消: 実施済み（db97249）で、今回 3 回分の工程時間で実測できた。changes 開始→pytest ジョブ生成は、変更前（changes→resolve-vendor の直列）19/15 秒（49255770748/49112635011）、変更後（並走）6/11/5 秒（49544138693/49490222544/49545535506）で、取り消さず残す。全体の壁時計はランナー待ち（1 ジョブ 47〜253 秒）が支配的で 374〜403 秒のままなので「全体が速くなった」とは書かない。残る重い工程は pytest 8〜12 秒（ジョブ 23〜34 秒）・actionlint 20 秒・failure-identity 13〜20 秒で、これ以上の直列の解消は当てはまらない（resolve-vendor は 2 レーンに同じ SHA を渡すための 1 段）。今回の実装なし。12-15 07:41 の定時（49490222544）は failure-identity を含め緑で、#145 の対処を確認。12-15 の #147（0150c7a）で日次の定時は test・resolve-vendor が follow-main（56 秒）の後ろに直列になったが、検証済みの結果コミットと tree を受け取る実依存なので解消の対象外。候補（未計測・小）: 日次の定時では follow-main の check（3.15 の全 pytest 21 秒）と test の 3.15 レーンが同じ tree を走らせる二重になりうる。ほかの観点: 入口は scripts/ci_checks.py（cli_args）、原因の出力は reusable-junit-identity（EoRR）、依存の同定は gh_identity、絞り込みは classify-changes、保管は vendor/cacherecycle.py を使用済み。PythDRagoras の命題宣言・SakAnalytics の集計・ONTO は CI では未使用で、全 pytest が 10 秒前後のため集合被覆の効果は小さい見込み（未確認）。次の一手: 12-16 07:30 の定時（#147 後の初回）で follow-main→test の直列の秒数と、3.15 の二重が実際に同じ tree かを読む。
 
 ## CIRF-SakAnalytics
 
