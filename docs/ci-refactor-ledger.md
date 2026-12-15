@@ -135,10 +135,10 @@
 
 ## CIRF-ONTO
 
-- 🕒 最終確認: 2026-12-14T07:59:25Z
+- 🕒 最終確認: 2026-12-15T12:57:44Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: 2bfc24dcc9fbd0e8afa6434a0f00dcc35a685192
-- 📝 メモ: 原因の出力・並列: consumer マトリクス(3.12/3.15)に fail-fast: false を入れ、片方の失敗でもう片方の結論と JUnit が打ち切られないようにした（親 docs/junit-identity.md の定めどおり。実行 48809382224 で 3.15 が cancelled になっていた。push 後の実行 49239725868 は緑、失敗時の挙動と時間は未計測）。命題・条件は PythDRagoras conditions を vendor 済みだが呼び出しは tests/test_onto_path.py のみ、時間・原因は reusable-junit-identity を使用済み、入口は OLNM の onto あり、SakAnalytics・CaChereCyCle は当てはまらない（全体 40 秒前後・各レグ 16〜21 秒で削る余地が小さい）。次の一手: 毎時の schedule 実行（agents-drift だけ動き約 7 秒）が実行履歴 85 件中の大半を占めるので、失敗の母集団を push/PR と分けて読めるかを確かめる。
+- 📝 メモ: 直列の解消=当てはまらない: main の push 4 回（実行 49544132234 / 49467099136 / 49433847456 / 49281968802）で consumer (3.12) 13〜22 秒・consumer (3.15) 18〜26 秒・Python result parity 7〜10 秒・actionlint 6〜15 秒はすべて同時に始まり、工程は最長でも「Test all API roles once and publish native JUnit」の 3〜6 秒、needs は failure-identity（15〜18 秒）が 3 ジョブの結果と JUnit を読む実依存だけで、依存のない直列待ちはない。実行全体が 42〜50 秒でなく 131 秒・206 秒になった 2 回はランナー待ち（consumer (3.12) の開始が作成から 86 秒・99 秒後）で、ci.yml では縮められない。Pages（build 16〜17 秒 → verify 33〜41 秒 → deploy 10〜12 秒）も成果物を受け渡す実依存で、親の reusable-pages-static の持ち物。ほかの観点: baseline と test の二重 pytest は vendor-locked ジョブがなく当てはまらない、3.12 と 3.15 の全 pytest は版ごとの別命題、原因の出力は使用済み（失敗実行 48809382224 で失敗工程名と junit-py3.12 / failure-identity / investigation / handoff が再実行なしで残っていた。fail-fast: false を入れた 2bfc24d 以降は main の失敗がなく、片方失敗時の挙動は未計測のまま）、判定の母集団は直近 300 件で Shared Python API が schedule 100 件すべて成功・push 59 件中失敗 1・PR 51 件中失敗 3 と取消 1 で、REST の event で分けて読めるので追加の集計は不要、時間・命題条件（pythlib/conditions.py の呼び出しは tests/test_onto_path.py のみ）・保管・概念は各レグ 30 秒未満で減らせる試行がなく見送り、入口は OLNM の onto あり。今回の実装なし。次の一手: main で consumer が片方だけ失敗した回が出たら、もう片方の結論と JUnit が残ることを実行 ID で確かめる。
 
 ## CIRF-OnTautoLogy
 
