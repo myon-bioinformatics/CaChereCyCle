@@ -100,10 +100,10 @@
 
 ## CIRF-myon-bioinformatics
 
-- 🕒 最終確認: 2026-12-14T03:08:16Z
+- 🕒 最終確認: 2026-12-15T09:11:36Z
 - 🏷 判定: ✅ 実施済み
-- 🔗 コミット: 20cb6ce4fee0a19deab3893883f296691b3be4f6
-- 📝 メモ: Python tests（ci.yml）は直近 58 回すべて緑・再実行 0・開いている PR なしだが、定時の 3 系統が赤だった。命題・原因の出力の観点で 1 件実装: 「Update README stats」の follow-main が 12/11〜12/14 の 4 日連続で赤（run 49188884572 ほか）だった原因は、tests/test_audit_pages.py の assertNotIn('style.css', ledger) が PySaiyanWeBoo main の埋め込みスクリプト box.style.cssText に当たる誤検知で、既に使っている BlueProbe の link[rel=stylesheet] の href が空という断定に直した（手元で現行ロックと PSWB/BlueProbe/BTK を main に追従させたロックの両方で 2518 passed・26 skipped、負例も確認、push 後の run 49202769523 は緑。定時 follow-main の緑と uv.lock の追従再開は次回 01:00 UTC 頃まで未確認、所要時間は未計測）。原因の出力（reusable-junit-identity と producer-failed）・並列（compare / pytest / vendor-portability / stdlib-floor の並走）・保管（uv キャッシュ）は使用済み、PythDRagoras・SakAnalytics・ONTO・NagoyAction・yourself は tools と tests で使用済みだが ci.yml の命題宣言としては未確認、OLNM 入口は当てはめ先未確認。時間は pytest (3.15) ジョブが 143〜184 秒で最長経路、手元の全件 185 秒は最重でも 6.4 秒の長い裾で hosted の timing.json は取得できず未計測。次の一手: 「Vendor consumer lock reconciliation」定時の Duplicate files 工程が 12/12〜12/14 の 3 日連続で標準エラーに理由を出さず exit 1（run 49188532526、理由は artifact の duplicate-files.json にしか無い）なので失敗理由を 1 行出すこと、「Parent child CI」定時が 4 日連続で赤なのは DRAgoWing・github.io・PythDRagoras・yourself の adopted_baseline_audit_failure による head 保留で親の baseline 見直し（所有者判断）が要ること、pytest 全件を独立な群に分けてネイティブ matrix に載せられるかを実測の timing で確かめること。
+- 🔗 コミット: bba4aa83f721c983476ddd126bf5dad80bdf2e62
+- 📝 メモ: 並列（直列の解消）: Python tests の最長経路 pytest (3.15) ジョブ（158〜199 秒、実行 49419339924・49425602926・49439518099・49489283357）で「Run tests with JUnit」1 工程が 129〜170 秒を直列に使っていたのを、JUnit 実測で重い 4 ファイル（test_pages_guide_cache 42 秒・test_js_adopt 20 秒・test_tools 17 秒・test_follow_main_guard 16 秒、全体 192 秒の半分）を同じジョブ内の Actions ネイティブ background + wait（reports/junit-long.xml）にして解消した。変更後 1 回（49504235759、緑）: 試験工程 106 秒（長い側 82 秒・残り 106 秒が同時）、ジョブ 136 秒。ただしこの回はランナー待ちが 33 秒あり、実行全体は 200 秒で短くなっていない（変更前 180〜217 秒）。ジョブ名・成果物名・権限・起動条件は無変更、expected-reports に junit-long.xml を追加、契約テストは「長い側の一覧 = 残り側の --ignore 一覧」を新しく固定。手元では全件とテスト名 2550 件・結果が一致、actionlint --rfp findings 0、Validate GitHub Actions 緑。未確認: 残り側が先に失敗した回に長い側の JUnit が最後まで残るか、複数回での安定性。前回の「style.css」修正後の Update README stats 定時は 12-15 00:56 に緑を確認、Vendor consumer lock reconciliation の定時の赤は所有者の #645 で対処済み（次の定時は未確認）、Parent child CI の定時は 12-15 07:10 も赤で #646 の後の回は未確認（baseline 見直しは所有者判断）。命題・判定・概念は ci.yml の宣言としては未確認、原因の出力・保管・時間は使用済み、入口は当てはめ先未確認。次の一手: 次の 2〜3 回で試験工程の秒数を見て、遅い・不安定なら bba4aa8 を取り消す。安定なら 10〜15 秒のファイルを 1 つ長い側へ移して 82 秒と 106 秒の偏りを均す。
 
 ## CIRF-myon-bioinformatics.github.io
 
