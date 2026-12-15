@@ -6,6 +6,8 @@ on:
     - cron: "49 0-19,21-23 * * *"  # 📜 hourly: follow main only when the parent's AGENTS.md template moved
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/ci-refactor-ledger.md"  # 📒 the hourly CIRF ledger: no job reads it (pull requests and schedules still run)
   pull_request:
 
 permissions:

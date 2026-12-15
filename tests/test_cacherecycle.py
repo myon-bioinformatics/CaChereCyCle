@@ -635,6 +635,19 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertIn('candidate-versions: "3.12"', parity)
         self.assertIn("compare-python-results@main", parity)
 
+    def test_push_skips_only_the_ledger_that_no_job_reads(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        triggers = workflow.split("\non:\n", 1)[1].split("\npermissions:\n", 1)[0]
+        push = triggers.split("\n  push:\n", 1)[1].split("\n  pull_request:\n", 1)[0]
+        ignored = [line.split('"')[1] for line in push.split("    paths-ignore:\n", 1)[1].splitlines()]
+        self.assertEqual(ignored, ["docs/ci-refactor-ledger.md"])  # a wider filter would hide real changes from CI
+        self.assertTrue((ROOT / ignored[0]).is_file())
+        self.assertEqual(triggers.count("paths"), 1)  # pull requests and schedules stay unfiltered
+        for source in [ROOT / "cacherecycle.py", ROOT / "pyproject.toml", ROOT / ".github/workflows/pages.yml",
+                       *sorted((ROOT / "ci").rglob("*.py")), *sorted((ROOT / "cccclib").rglob("*.py")),
+                       *(p for p in sorted((ROOT / "tests").iterdir()) if p.is_file() and p != Path(__file__).resolve())]:
+            self.assertNotIn("ci-refactor-ledger", source.read_text(encoding="utf-8"), source.name)
+
     def test_node_smoke_is_a_real_test_and_strict_rfp_is_enabled(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn("enforce-rfp: true", workflow)
