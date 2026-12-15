@@ -170,10 +170,10 @@
 
 ## CIRF-SakAnalytics
 
-- 🕒 最終確認: 2026-12-14T12:58:15Z
+- 🕒 最終確認: 2026-12-15T14:57:21Z
 - 🏷 判定: ⚪ 見送り
 - 🔗 コミット: —
-- 📝 メモ: 直列の解消: 当てはまらない。main 0caa2c0 の push 実行 4 回（49281981471 / 49116720763 / 48952869633 / 48818199887）で、resolve-vendor 6〜13 秒の後に pytest ジョブ 61〜74 秒（うち pytest 工程 38〜49 秒）・Vendor dispatch 20〜33 秒・actionlint 15〜18 秒がすでに並列、parity 8〜10 秒は独立、collect 12〜20 秒が最後で、needs はどれも実際の出力（Aoi の SHA、変更分類）に依存している。待ち行列のない実行は全体 102〜115 秒。残る重い所は pytest 工程だけ（手元 43 秒、上位 3 件で 14.5 秒: seed 監査 6.2 秒、moshimo_pool r21 4.6 秒、league_laboratory 3.7 秒）で、分割には pytest-xdist の追加か matrix 分割と expected-reports・tests/test_fleet.py の契約の書き換えが要り、ジョブの準備約 20 秒に対して得が小さいため見送り（未計測）。ほかの観点: 原因の出力は使用中（12/12・12/13 の 07 時の赤は follow-main の証跡と failure-identity で再実行なしに test_no_sibling_imports まで読め、005ec05 で解消済み）、命題は conditions / pythdragoras を vendor してテストで使用中、保管は cacherecycle を proposition_seed_audit で使用中、判定は自リポジトリが提供元、概念と OLNM の入口は未確認。次の一手: 所有者が pytest の分割を望む場合だけ契約の書き換えを判断する。
+- 📝 メモ: 直列の解消: 当てはまらない（再確認）。main a064de5 までの push 実行 4 回（49563076441 / 49545829177 / 49544087674 / 49539871343）で、resolve-vendor 5〜17 秒の後に pytest ジョブ 51〜58 秒（うち pytest 工程 31〜39 秒、#158 の前は 38〜49 秒）・Vendor dispatch 23〜35 秒・actionlint 22〜25 秒が並列、parity 8〜15 秒は独立、collect 12〜17 秒が最後で、待ち行列のない実行は全体 86〜91 秒（残りの 229〜291 秒はランナー待ち）。12/15 の #159・#160 で 07 時の定時実行は parity・resolve-vendor・pytest・Vendor dispatch が follow-main（旧構造の 49485941619 で 82 秒、うち候補の全 pytest 検査 44 秒）の後に直列になったが、検査対象を follow-main の出力（result-commit-sha と result-tree-sha）に合わせるための実際の依存で、tests/test_fleet.py が契約として固定しているので解消しない。新構造の 07 時の実行はまだ無く、全体の秒数は未計測（旧構造は 106 秒）。命題: follow-main の検査（Python 3.15）と test ジョブ（Python 3.x）は同じコミット・ツリーで全 pytest を走らせるが Python の版が違い、親も result-tree-sha を「full CI coverage ではない」としているので二重ではない（3.x が実際に解決する版は未確認）。baseline（vendor-locked）ジョブは無く「許可」は当てはまらない。原因の出力は候補側の JUnit も follow-main-failure-identity で別に残る形になり使用中、判定は自リポジトリが提供元、保管は cacherecycle を使用中、概念と OLNM の入口は未確認。次の一手: 12/16 07 時の定時実行で新構造の全体秒数と follow-main → pytest の待ちを測り、旧構造より大きく伸びていれば所有者の判断材料として書く。
 
 ## CIRF-SciSeqInfSuites
 
