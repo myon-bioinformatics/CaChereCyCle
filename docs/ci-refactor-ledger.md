@@ -72,10 +72,10 @@
 
 ## CIRF-gh_identity
 
-- 🕒 最終確認: 2026-12-14T00:04:29Z
+- 🕒 最終確認: 2026-12-15T06:05:45Z
 - 🏷 判定: ✅ 実施済み
-- 🔗 コミット: e7633a8eaf767909b58e401f1467ef8a31f50dcc
-- 📝 メモ: 原因の出力: run-tests の stdlib 段（python -S unittest）が落ちると pytest が走らず JUnit が無かったのを、両段を必ず実行して非 0 を保つ形に直した（push 実行 49182203831 緑、所要時間への影響は未計測）。判定・時間・原因は共通の reusable-junit-identity（EoRR の identity/timing）で使用済み、入口は OLNM の ghi あり、並列は parity と changes が並走済みで vendor-locked→test の直列（約 20 秒＋起動待ち）を外せるかは意図が未確認、キャッシュは setup-uv のみで当てはまらない。次の一手: 命題（PythDRagoras conditions / set-cover）と概念（ONTO）の宣言は tests に無く、test_core.py が unittest と pytest で 2 回走る重複（95 件・約 0.3〜2 秒）を含めて集合被覆で外せるかを確かめる。
+- 🔗 コミット: 0efcc657142e4cdd9b15b576a4659a551f421c0d
+- 📝 メモ: 直列の解消=解消した: test ジョブは vendor-locked の出力も成果物も使わないのに needs で後ろに並んでいた（main の push 成功 4 回、実行 49334707822 / 49282393952 / 49182203831 / 49074446408 で baseline のジョブ 17 / 21 / 13 / 20 秒、changes 完了→test 開始の待ち 21 / 109 / 17 / 27 秒、実行全体 127 / 238 / 119 / 133 秒）ので、test の needs を changes だけにして baseline と同時に始めた。変更後の実行 49475826869（緑、1 回だけ）は待ち 1 秒・実行全体 112 秒、baseline 15 秒、test ジョブ 83 秒（Run selected tests with JUnit は 57〜61 秒 → 67 秒で、1 回分なのでぶれか悪化かは未確認）。failure-identity の needs・producer-failed、baseline の権限と再生成はそのまま、契約テスト tests/test_fleet.py に「test は changes だけを待つ」を足し、nagoyaction.py actionlint --rfp（Node 26.15.0）は findings 0 件、CI の actionlint も緑。失うもの: baseline が落ちる回も test のランナー時間（約 75 秒）を使う（代わりに JUnit は残る）。ほかの観点: baseline と test の二重 pytest は当てはまらない（baseline は再生成だけ、親の locked_ci 登録なし）、判定・時間・原因は reusable-junit-identity で使用済み、入口は OLNM の ghi あり、命題（PythDRagoras）と概念（ONTO）の宣言は tests に無く未確認、キャッシュは setup-uv のみ。次の一手: 残る最長は test の pytest 1 本（57〜67 秒）で、手元の JUnit（2 コア、case 合計 109.7 秒）では tests/test_fleet.py が 50.4 秒（46%）を占めるので、全件実行のときだけ matrix lane で fleet と残りに分ける案（ジョブ名・expected-reports・契約テストの書き換えが要る、効果は未計測）を確かめる。手元では tests/test_git.py の first-parent 系 2 件が git 2.43 で落ちる（CI は緑、変更前も同じ）。
 
 ## CIRF-Ironmate
 
