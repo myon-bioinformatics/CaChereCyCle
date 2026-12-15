@@ -65,10 +65,10 @@
 
 ## CIRF-FluidFullSpeedSimulation
 
-- 🕒 最終確認: 2026-12-13T23:02:37Z
-- 🏷 判定: 🟡 候補あり
-- 🔗 コミット: —
-- 📝 メモ: main 94ca715 は緑・開いている PR なし。実測: 全テスト約 182 秒のうち既定引数の全 35 実験が約 98 秒（E27 が 33 秒、functools.cache で 1 回に済み）で、同じ全量を pytest 3.15 と runtime 3 ジョブ（3.12・Windows・macOS、JUnit なし）が matrix で並列に回す（並列・failure-identity は使用済み、命題/SakAnalytics/ONTO/NagoyAction/junit_timing/CCCC/OLNM 入口は未使用）。直近の main の赤 3 回中 2 回（12/09・12/12）は Windows だけの test_vendored_files_match_the_lock で、ロック対象が .gitattributes の -text 外にあり CRLF 化したもの。runtime は PR では走らないためマージ後に約 3.5 分かけて初めて分かり、JUnit がなく原因はログ読みになる。次の一手: 親 tools/fleet_check.py の check_lock に js_adopt._gitattributes_covers 相当の「ロックの destination は -text」検査を寄せ（全利用側に効くため親で要レビュー、手元の写しは作らない）、Linux の PR 時点で名前付きで落とす。failure-identity の成果物の中身は取得できず未確認、時間短縮の効果は未計測。
+- 🕒 最終確認: 2026-12-15T05:19:20Z
+- 🏷 判定: ✅ 実施済み
+- 🔗 コミット: ce411e5c3e084eea4113329a80855bcc1fbd673e
+- 📝 メモ: 直列の解消=解消した（1 回だけの実測）: ジョブは既に同時だが、いちばん重い工程の中身が直列だった。tests/test_experiments.py の Experiments.setUpClass が既定引数の全 35 実験を 1 本ずつ回し、手元（2 コア）で 106 秒と全 pytest 197 秒の半分（E27 が 39 秒）を占め、同じ待ちを pytest 3.15 と runtime 3 レーンが 1 回ずつ払っていた。まだ回していない実験を concurrent.futures.ProcessPoolExecutor（上限は 4 と論理コア数の小さい方）で同時に回す形にした（ci.yml・契約テスト・ジョブ・成果物・権限は変更なし）。手元で直列と並列の 35 実験の結果が一致・git 差分なし・JUnit の 535 件の名前と結果が変更前と全件一致・python -S の unittest が 3.12 fork / 3.15 forkserver / spawn 模擬で OK。実測: 変更前の main の push 5 回（実行 49468285881 / 49454632324 / 49426733625 / 49425582307 / 49379943298）の runtime 工程は ubuntu 3.12 が 136 / 192 / 138 / 136 / 127 秒、Windows が 222 / 155 / 153 / 224 / 186 秒、macOS が 233 / 183 / 188 / 271 / 199 秒、変更後の実行 49469332389（緑）は 94 / 127 / 151 秒、実行全体は 224〜319 秒 → 191 秒。pytest 3.15 の Test with JUnit は 196 / 141 / 114 / 142 / 128 秒 → 153 秒で、変更前の幅の中にあり改善は確認できていない（この間にテストが増えており、同じ内容での比較は直前の 196 秒だけ）。開いていた PR #155・#156 は別の作業者が作業中で runtime が PR では走らないため main へ入れた（両 PR は push の直前にマージ済み）。ほかの観点は今回は再確認しておらず前回のまま: 並列（matrix）と原因の出力（failure-identity、producer-failed）は使用済み、命題・SakAnalytics・ONTO・NagoyAction・junit_timing・CCCC・OLNM 入口は ci.yml では未使用で効果は未確認、runtime は JUnit を残さない。次の一手: 次の 2〜3 回の main の実行で 191 秒前後が続くか・Windows と macOS が安定しているかを見て、遅い・不安定なら ce411e5 を取り消す。残る直列は pytest 3.15 の 1 本の pytest（153 秒）と tests/test_ttl.py の 1 テスト 24 秒（手元）で、前者は matrix lane の分割が候補（未計測）。Windows だけで落ちる test_vendored_files_match_the_lock（ロック対象が -text 外で CRLF 化）を親 tools/fleet_check.py の check_lock で Linux の PR 時点に落とす案は候補のまま。
 
 ## CIRF-gh_identity
 
