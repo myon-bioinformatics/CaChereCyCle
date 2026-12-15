@@ -80,6 +80,15 @@ class NanoAptFixture:
 
 
 class NanoAptTests(NanoAptFixture, unittest.TestCase):
+    def test_os_receipt_uses_only_release_identity(self):
+        release = {"ID": "debian", "VERSION_ID": "13", "HOME_URL": "private"}
+        with patch.object(nano.platform, "freedesktop_os_release", return_value=release) as observe:
+            self.assertEqual(nano.os_info(), {"id": "debian", "version_id": "13"})
+            observe.assert_called_once_with()
+        with patch.object(nano.platform, "freedesktop_os_release", side_effect=OSError):
+            self.assertEqual(nano.os_info(), {})
+
+
     def test_parse_comments_pins_and_merge(self):
         a = self.lst("a.txt", "# runtime\n\ntzdata\nlibblas3=3.12.1-6\n")
         b = self.lst("b.txt", "tzdata=2025b-4\ngit\n")
