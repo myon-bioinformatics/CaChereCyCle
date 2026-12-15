@@ -191,10 +191,10 @@
 
 ## CIRF-TaxOntOy
 
-- 🕒 最終確認: 2026-12-14T16:57:05Z
+- 🕒 最終確認: 2026-12-15T18:57:53Z
 - 🏷 判定: ⚪ 見送り
 - 🔗 コミット: —
-- 📝 メモ: 直列の解消は当てはまらない: main の push 実行 4 回（49281990087 / 48881019983 / 48818227582 / 48811802417）で Python result parity 9〜11 秒・test 25〜36 秒（最重の pytest 工程 14〜22 秒）・actionlint 7〜27 秒は needs なしで独立に走り、全体 56〜424 秒の差はランナー待ちで工程の直列ではない（定時の follow-main→test は test が follow-main の生成コミットを検査する実依存）。原因の出力は EoRR failure-identity（producer-failed 宣言つき）と生 JUnit 保管、入口は scripts/ci_checks.py と親の再利用ワークフロー（actionlint --rfp / follow-main / compare-python-results）で使用済み、命題・判定・保管は 124 テスト 1 工程 20 秒前後では減らす試行がなく当てはまらない、テスト単位の時間（junit_timing）は未確認。次の一手: pytest 工程が 60 秒を超えたら junit_timing で重いテストを特定してから再訪、実装なし。
+- 📝 メモ: 直列の解消は当てはまらない（再確認）: main の push 実行 49544120320（2746fcc）と前回の 49281990087 / 48881019983 / 48818227582 で Python result parity 8〜11 秒・test 25〜36 秒（最重の pytest 工程 14〜22 秒）・actionlint 7〜27 秒は needs なしで同時に作られ、全体 254 秒のうち工程は 36 秒で残りはランナー待ち（開始まで 45〜104 秒、failure-identity は 125 秒待ち）、定時の 49390413540 は follow-main 66 秒 → test 28 秒で test が生成コミットを検査する実依存。vendor-locked の baseline ジョブはなく全 pytest の二重実行もない。時間は手元の pytest --durations（124 件 31 秒、Python 3.13、CI は 3.x で版は未確認）で最重が test_cli_rejects_old_layout_dependency 4.1 秒・次が 2.9 秒と偏りがなく分割の候補なし、原因の出力（EoRR failure-identity・producer-failed 宣言・生 JUnit 保管）と入口（scripts/ci_checks.py、親の再利用ワークフロー）は使用済み、命題・判定・保管・概念は当てはまらない。次の一手: pytest 工程が 60 秒を超えるか単一テストが 10 秒を超えたら再訪、実装なし。
 
 ## CIRF-TopOntoLogy
 
