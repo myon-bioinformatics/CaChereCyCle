@@ -12,8 +12,8 @@ import struct
 import zlib
 from unittest.mock import patch
 
-import cacherecycle as cccc
-from cacherecycle import (
+import cccc as cccc
+from cccc import (
     BinaryCache, IntegrityError, archive_read_many, archive_write,
     measure_binary_cache,
 )
@@ -115,7 +115,7 @@ class BinaryCacheTests(unittest.TestCase):
 
         root = Path(__file__).resolve().parents[1]
         probe = load_vendored("cccc_checkpoint_relocation_xprobe", root / "vendor/xprobe.py")
-        source = root / "cacherecycle.py"
+        source = root / "cccc.py"
         original = source.read_bytes()
         # Keep the public API, independent receipt, and on-disk CCZ format fixed.
         # A single execution supplies all the checkpoint observations.
@@ -172,7 +172,7 @@ print(json.dumps({"missing_rejected": missing_rejected,
         for label, options in (
             ("placement", {}),
             ("placement-and-private-name", {
-                "python_renames": {"cacherecycle.py": {"_write_cache": "_write_cache_probe"}}}),
+                "python_renames": {"cccc.py": {"_write_cache": "_write_cache_probe"}}}),
         ):
             with self.subTest(case=label):
                 observations = []
@@ -185,13 +185,13 @@ print(json.dumps({"missing_rejected": missing_rejected,
                     env.update({name: str(cwd) for name in ("TMP", "TEMP", "TMPDIR")})
                     result = run_command_bytes(
                         Command((sys.executable, "-I", "-S", "-B", "-c", script,
-                                 str(placements["cacherecycle.py"]))),
+                                 str(placements["cccc.py"]))),
                         cwd=cwd, env=env, timeout=20, max_output_bytes=16384)
                     observations.append(json.loads(result.stdout))
                     return result.stdout
 
                 report = probe.relocation_probe(
-                    root, {"cacherecycle.py": "moved/renamed_cache.py"},
+                    root, {"cccc.py": "moved/renamed_cache.py"},
                     observe=observe, **options)
                 self.assertEqual(report["status"], "pass", report)
                 self.assertTrue(report["candidate_attempted"], report)

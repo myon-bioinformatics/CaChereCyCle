@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import cacherecycle as ccr
+import cccc as ccr
 
 
 PAYLOAD = bytes(range(256)) + b'\x00\r\ncache source'

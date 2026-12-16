@@ -94,7 +94,7 @@ jobs:
           python-version: "${{ matrix.python == '3.x' && '3' || matrix.python }}"
           activate-environment: true
       - name: Standalone CLI help without site-packages
-        run: python -I -S cacherecycle.py --help
+        run: python -I -S cccc.py --help
       - name: Checkout TopOntoLogy JSON measurement input (main)
         if: matrix.os == 'ubuntu-latest'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

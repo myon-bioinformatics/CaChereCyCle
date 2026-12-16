@@ -1,4 +1,4 @@
-"""Tests for cacherecycle.py (standard library only: python -S -m unittest discover -s tests)."""
+"""Tests for cccc.py (standard library only: python -S -m unittest discover -s tests)."""
 from __future__ import annotations
 
 import base64
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from vendor.cli_args import Command, run_cli, run_command_bytes
 
-import cacherecycle as ccr  # noqa: E402
+import cccc as ccr  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + bytes(range(64))
 
@@ -420,14 +420,14 @@ class CommittedStoreTests(unittest.TestCase):
 
 
 class GuideRunTests(unittest.TestCase):
-    """📘 The ▶️ 実行 outputs in docs/guide.page.json are real: each ``$ python -S cacherecycle.py …`` runs, in order, in an
-    empty folder holding only cacherecycle.py, icon.png and favicon.png (this repository's own), and prints what the guide shows."""
+    """📘 The ▶️ 実行 outputs in docs/guide.page.json are real: each ``$ python -S cccc.py …`` runs, in order, in an
+    empty folder holding only cccc.py, icon.png and favicon.png (this repository's own), and prints what the guide shows."""
 
     def test_guide_outputs_are_what_the_cli_prints(self):
         page = json.loads((ROOT / "docs/guide.page.json").read_text(encoding="utf-8"))
         tabs = next(block for block in page["blocks"] if block.get("type") == "tabs")["tabs"]
         run = next(block for tab in tabs for block in tab["blocks"] if block.get("title") == "▶️ 実行")
-        steps, prompt = [], "$ python -S cacherecycle.py "
+        steps, prompt = [], "$ python -S cccc.py "
         for card in run["blocks"]:
             for block in card.get("blocks", ()):
                 for line in block["text"].splitlines() if block.get("type") == "output" else ():
@@ -439,14 +439,14 @@ class GuideRunTests(unittest.TestCase):
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
         with tempfile.TemporaryDirectory() as folder:
             here = Path(folder)
-            (here / "cacherecycle.py").write_bytes((ROOT / "cacherecycle.py").read_bytes())
+            (here / "cccc.py").write_bytes((ROOT / "cccc.py").read_bytes())
             (here / "icon.png").write_bytes(ccr.get("CaChereCyCle.icon"))
             (here / "favicon.png").write_bytes(ccr.get("CaChereCyCle.favicon"))
             for argv, expected in steps:
                 with self.subTest(command=" ".join(argv)):
                     allowed = (1,) if expected and expected[0].startswith("❌") else (0,)
                     done = run_command_bytes(
-                        Command((sys.executable, "-S", "cacherecycle.py", *argv)),
+                        Command((sys.executable, "-S", "cccc.py", *argv)),
                         cwd=here, env=env, allowed_codes=allowed,
                     )
                     printed = (done.stdout + done.stderr).decode("utf-8").replace("\\", "/").strip().splitlines()
@@ -535,9 +535,21 @@ class InterfaceTests(Base):
         self.assertEqual((code, err.count("\n")), (1, 1))
         self.assertTrue(err.startswith("❌"))
 
+    def test_python_entry_is_cccc_without_an_alias(self):
+        import tomllib
+
+        with (ROOT / "pyproject.toml").open("rb") as handle:
+            config = tomllib.load(handle)
+        self.assertEqual(ccr.__name__, "cccc")
+        self.assertEqual(Path(ccr.__file__).resolve(), ROOT / "cccc.py")
+        self.assertFalse((ROOT / "cacherecycle.py").exists())
+        self.assertEqual(config["project"]["name"], "cacherecycle")
+        self.assertEqual(config["project"]["scripts"], {"cacherecycle": "cccc:main"})
+        self.assertEqual(config["tool"]["setuptools"]["py-modules"], ["cccc"])
+
     def test_cli_runs_without_site_packages(self):
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-        done = run_cli(ROOT / "cacherecycle.py", "--store", str(self.store), "ls",
+        done = run_cli(ROOT / "cccc.py", "--store", str(self.store), "ls",
                        python_options=("-S",), env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("🫙", done.stdout)
@@ -659,7 +671,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         for job_id, stop, stdlib, cmd, artifact, path in (
             ("nano-apt", "actionlint", "python -I -S ci/nano_apt.py --help",
              "uv run --no-project --python \"${{ matrix.python }}\" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt.xml", "junit-nano-apt-py${{ matrix.python }}", "reports/nano-apt.xml"),
-            ("test", "node", "python -I -S cacherecycle.py --help",
+            ("test", "node", "python -I -S cccc.py --help",
              "uv run --no-project --python \"${{ matrix.python == '3.x' && '3' || matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml", "junit-${{ matrix.os }}-py${{ matrix.python }}", "reports/junit.xml"),
         ):
             with self.subTest(job=job_id):
@@ -698,7 +710,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertEqual(ignored, ["docs/ci-refactor-ledger.md"])  # a wider filter would hide real changes from CI
         self.assertTrue((ROOT / ignored[0]).is_file())
         self.assertEqual(triggers.count("paths"), 1)  # pull requests and schedules stay unfiltered
-        for source in [ROOT / "cacherecycle.py", ROOT / "pyproject.toml", ROOT / ".github/workflows/pages.yml",
+        for source in [ROOT / "cccc.py", ROOT / "pyproject.toml", ROOT / ".github/workflows/pages.yml",
                        *sorted((ROOT / "ci").rglob("*.py")), *sorted((ROOT / "cccclib").rglob("*.py")),
                        *(p for p in sorted((ROOT / "tests").iterdir()) if p.is_file() and p != Path(__file__).resolve())]:
             self.assertNotIn("ci-refactor-ledger", source.read_text(encoding="utf-8"), source.name)

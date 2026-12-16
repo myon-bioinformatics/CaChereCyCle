@@ -12,7 +12,7 @@
 
 Python: put / get / entry / ls / drop / derive / png_decode / png_encode / resize / resize_pixels / ico / sync / spell / unspell / spell_alphabet, callable by name
         (Node: py_launch.cjs ``call()``).
-CLI:    python cacherecycle.py {put,get,ls,drop,sync,spell,unspell} ...    Standard library only, Python 3.12+ (built and tested on
+CLI:    python cccc.py {put,get,ls,drop,sync,spell,unspell} ...    Standard library only, Python 3.12+ (built and tested on
         the newest 3.x).
 """
 from __future__ import annotations

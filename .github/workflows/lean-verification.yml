@@ -4,14 +4,14 @@ on:
   pull_request:
     paths:
       - "formal/**"
-      - "cacherecycle.py"
+      - "cccc.py"
       - "tests/test_formal_ownership_bridge.py"
       - ".github/workflows/lean-verification.yml"
   push:
     branches: [main]
     paths:
       - "formal/**"
-      - "cacherecycle.py"
+      - "cccc.py"
       - "tests/test_formal_ownership_bridge.py"
       - ".github/workflows/lean-verification.yml"
 
