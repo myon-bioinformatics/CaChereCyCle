@@ -44,10 +44,10 @@
 
 ## CIRF-cli_args
 
-- 🕒 最終確認: 2026-12-15T02:01:49Z
+- 🕒 最終確認: 2026-12-16T02:57:27Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: 0e11467ce7fa1e0496c9396504056df3e02d6858
-- 📝 メモ: main は緑（003b082 まで、開いている PR なし）。直列の解消は当てはまらない: changes（4〜7 秒）の後は全ジョブが同時に始まり、needs は実依存の changes と collector だけで、最長は core portability (macos) の pytest 1 工程（51〜60 秒、run 49282581128 / 48990978360 / 48818255171 / 48811824967）。これを分けるには macOS のジョブか依存（xdist）を増やすことになり、4 回中 3 回は runner 待ち（ジョブごと 148〜674 秒）が壁時計を占めているので見送り。時間で実施（0e11467）: ジョブログの進捗行の時刻から、macOS だけ 145〜216 件目の帯（test_stdlib_surfaces の http.server 3 件）が毎回 37〜39 秒（windows 3.6 秒）と読め、tests/conftest.py の local_server が HTTPServer.server_bind の socket.getfqdn（server_name を埋めるだけの逆引き）を通らないようにした。実測（run 49442977430、緑）: 同じ帯 37〜39 秒 → 3.2 秒、macos の pytest 工程 51〜60 秒 → 28 秒、ジョブ 66〜85 秒 → 57 秒、待ちのない回どうしの全体は 114 秒（48990978360）→ 92 秒。1 回だけの計測で、JUnit のテスト別秒数は成果物の取得先に届かず未確認。並列（OS×Node の matrix）・原因の出力（reusable-junit-identity と負例）・入口（scripts/ci_checks.py）は使用済み、baseline はもともと再生成だけ、判定（SakAnalytics）と概念（ONTO）は当てはまらず、保管は uv と docker の層キャッシュで足りている。次の一手（所有者の判断待ち・未実装）: push では node bridge (windows-latest・macos-latest / node latest) が core portability と同じ test_node_bridge.py 23 件＋node --test を同じ OS・Node・Python で走らせており、matrix の exclude で 2 ジョブ（20〜34 秒ずつ、同 run）を外せるが、tests/test_fleet.py が node レポート 6 本を必須として固定していて、直列の解消でも baseline の二重実行でもないため契約は書き換えていない。
+- 📝 メモ: main は緑（134aae8 まで、開いている PR なし。前回以降の変更は #120 の cli_args.py とテストだけで ci.yml は同じ）。直列の解消は当てはまらない: 待ちのない push 2 回（run 49543585461 / 49442977430）で全体 84〜90 秒、changes（5〜6 秒）の後は全ジョブが同時に始まり、needs は実依存の changes と collector だけ。最長は core portability (macos) 57〜60 秒（setup-node 10〜11 秒＋pytest 28〜30 秒＋node --test 3〜4 秒）で、同じジョブ内の pytest と node --test を重ねても 3〜4 秒しか出ず、macOS のジョブか依存（xdist）を増やす分割は見送り。時間: 0e11467（local_server が getfqdn の逆引きを通らない）の効果を 2 回目の実行で確認し、macos の pytest 工程は 51〜60 秒 → 28 秒・30 秒で計測は 2 回になった（JUnit のテスト別秒数は未確認のまま）。docker-integration は 50〜51 秒のうちイメージの build が 29〜31 秒（層キャッシュあり、12/14 の run 49282581128 はジョブ全体で 31 秒）で、最長ではないため触っていない。並列（OS×Node の matrix）・原因の出力（reusable-junit-identity と負例）・入口（scripts/ci_checks.py）は使用済み、baseline はもともと再生成だけ（12〜20 秒）、判定（SakAnalytics）と概念（ONTO）は当てはまらず、保管は uv と docker の層キャッシュで足りている。今回の実装なし。次の一手（所有者の判断待ち・未実装）: push では node bridge (windows-latest・macos-latest / node latest) が core portability と同じ test_node_bridge.py＋node --test を同じ OS・Node・Python で走らせており、matrix の exclude で 2 ジョブ（20〜38 秒ずつ、全体の壁時計は変わらない見込み）を外せるが、tests/test_fleet.py が node レポート 6 本を必須として固定していて、直列の解消でも baseline の二重実行でもないため契約は書き換えていない。
 
 ## CIRF-DRAgoWing
 
