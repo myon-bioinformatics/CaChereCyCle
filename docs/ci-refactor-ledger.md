@@ -198,10 +198,10 @@
 
 ## CIRF-TopOntoLogy
 
-- 🕒 最終確認: 2026-12-15T17:58:21Z
+- 🕒 最終確認: 2026-12-16T23:58:11Z
 - 🏷 判定: ⚪ 見送り
 - 🔗 コミット: —
-- 📝 メモ: 直列の解消: 当てはまらない（再確認）。main b8684c9 は緑・開いている PR なし・直近 25 実行で失敗と再実行 0。12/15 の push 成功 2 回（49547762123 / 49544103424）と日次 49390120449 を工程ごとに読み、push では test (3.x) 76〜88 秒・Python result parity 24〜34 秒・actionlint 6〜8 秒が同時に始まり、failure-identity の collect 12〜16 秒だけが test の JUnit を待つ実依存、日次は follow-main 89 秒→test 96 秒で候補 SHA を受け取る実依存（follow-main-check 41 秒は sibling なしの隔離配置、test は coverage 付きで ONTO / TaxOntOy / OnTautoLogy を置いた配置なので全 pytest の二重実行にも当たらず、vendor-locked ジョブは無い）。49544103424 の全体 254 秒はランナー待ち約 2 分で構造ではない。重いのは test の「Run tests with native JUnit and coverage」1 工程 60〜79 秒だけで、分割には pytest-xdist か matrix と coverage combine・expected-reports・tests/test_fleet.py の契約の書き換えが要り、ジョブ準備に対して得が小さく見送り（未計測）。時間: 手元（2 コア、Python 3.13、coverage なし）で 296 passed・5022 subtests が 50.7 秒、最重は tests/test_onto_relocation.py::test_cli_rejects_old_layout_dependency 11.0 秒（relocation_probe 約 14 回 × baseline と candidate の子プロセスを直列、同じ stage を書き換えながら進むので test 内での並列化は見送り）、次点は 2.8 秒以下、hosted の JUnit 成果物はこの実行環境から取得できず未取得。ほかの観点は前回と同じ（原因の出力・命題・判定・概念・保管・入口は使用済み、OLNM と yourself は未使用で未確認）。次の一手: xprobe main 95d754d の relocation_probe には同一 baseline の観測を試行間で使い回す・束ねる API が無いので、提供元 xprobe 側で検討する（効果は未計測）。
+- 📝 メモ: 直列の解消: 当てはまらない（再々確認）。main e685ba0 は緑・開いている PR なし・直近 30 実行で失敗と再実行 0。12/16 の push 成功 4 回（49818793074 / 49799201093 / 49779836865 / 49701005150）と日次 49902164749 を工程ごとに読み、構造は前回と同じ: push では test (3.x) 89〜113 秒・Python result parity 23〜31 秒・actionlint 7〜11 秒が同時に queue され、failure-identity の collect 14〜18 秒だけが test の JUnit を待つ実依存、日次は follow-main 37 秒→test 110 秒で候補 SHA を受け取る実依存。49818793074 の全体 374 秒は parity が +73 秒・test が +106 秒・collect が queue から 151 秒後に始まったランナー待ちで構造ではない。重いのは test の「Run tests with native JUnit and coverage」1 工程 75〜95 秒だけ（前回 60〜79 秒より長いが、テスト数は同じ 296 件で原因は未確認）。分割には matrix と coverage combine・expected-reports・tests/test_fleet.py の契約の書き換えが要り、ジョブ準備に対して得が小さく見送り（未計測）。全 pytest の二重実行は当たらない（vendor-locked ジョブなし、parity は 3.12 で test_onto_relocation.py だけ 13〜14 秒）。時間: 手元（2 コア、Python 3.13、coverage なし、CI と同じ --noconftest と tests/test_*.py）で 296 passed・5023 subtests が 45.0 秒、最重は tests/test_onto_relocation.py::test_cli_rejects_old_layout_dependency 9.2 秒、次点 2.4 秒以下、hosted の JUnit 成果物は未取得。入口: #101（e685ba0）で pyproject.toml に olnm.checkout の入口が宣言済み（CI からの呼び出しは無く、実行は未確認）。ほかの観点は前回と同じ（原因の出力・命題・判定・概念・保管は使用済み、yourself は未使用で未確認）。次の一手: xprobe main 145eb77 の relocation_probe にも同一 baseline の観測を試行間で使い回す API は無いままなので、提供元 xprobe 側で検討する（効果は未計測）。
 
 ## CIRF-xprobe
 
