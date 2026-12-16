@@ -37,10 +37,10 @@
 
 ## CIRF-CaChereCyCle
 
-- 🕒 最終確認: 2026-12-15T01:02:54Z
+- 🕒 最終確認: 2026-12-16T01:57:08Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: c89f4d089743fb4b043d744cec335631d68a2dbd
-- 📝 メモ: 直列の解消=当てはまらない: main の push 4 回（実行 49425726507 / 49415177165 / 49408660153 / 49405754904）で 8 ジョブはすべて同時に始まり 7〜40 秒、最重の工程は unittest の「Run product tests with native JUnit」8〜15 秒（3 OS は matrix で同時）、直列なのは全 JUnit を集める failure-identity（17〜31 秒、needs は成果物への実依存）だけで、独立なのに待っている工程はない。試行回数（命題・条件）=実施: この台帳だけを変える毎時の push が CI の全 9 ジョブ（壁時計 56〜85 秒、3 OS を含む）を起動していたが、台帳を読むジョブはない（台帳を消しても tests + ci/tests の既存 183 件が通る・Pages と Lean の paths にも含まれない・親の locked_ci 登録なし）ので、ci.yml の push に paths-ignore をこの 1 ファイルだけ入れ、除外が 1 ファイルだけ・pull_request と schedule は絞らない・テストと ci が台帳を参照しないことを契約テストで固定した（c89f4d0、push の実行 49434142420 は 9 ジョブ緑・52 秒、NagoyAction actionlint --rfp は findings 0 件）。実測: 変更後の台帳だけの push（3a7fa06）は 75 秒後も実行 0 件（変更前は毎回 9 ジョブ・56〜85 秒）、1 回だけの確認。失うもの: 台帳だけの push の先頭コミットには push の CI 結果が付かない（毎時 49 分の定時は付く）。ほかの観点: 並列（OS / Python の matrix）・原因の出力（reusable-junit-identity と producer-failed、6 報告を expected-reports に宣言）・時間の素材（各ジョブの JUnit）・保管（自リポジトリ）・cli_args / xprobe の vendor は使用済み、判定（SakAnalytics）・概念（ONTO）・入口（OLNM）・PythDRagoras の conditions は ci.yml とテストで未使用で、全体が 60 秒前後のため当てはめる効果は未確認。baseline と test の二重実行は vendor-locked ジョブがなく当てはまらない。次の一手: store.jsonl だけの push（Pages の再配備を含む）を同じ形で絞れるかは、CommittedStoreTests と guide の再生成が読むため別に確かめる。
+- 📝 メモ: 直列の解消=当てはまらない（再確認）: push 3 回（実行 49544127047 / 49512850005 / 49497152138）と全ジョブが走る定時 1 回（49644337794）で、8 ジョブは同時に作られ各 7〜49 秒、最重の工程は unittest の「Run product tests with native JUnit」8〜13 秒（3 OS は matrix で同時）、直列なのは全 JUnit を集める failure-identity（12〜17 秒、needs は成果物への実依存）だけで、独立なのに待っている工程はない。49544127047 が 523 秒かかったのはランナーの割り当て待ち（ジョブ作成から開始まで 59〜471 秒、各ジョブの実行は 9〜30 秒）で、ワークフローの構造では縮められない。試行回数: 台帳だけの push を CI から外した c89f4d0 は維持（12-15 01:00 以降の台帳だけの push は push の実行 0 件、毎時の定時は agents-drift だけで 8〜18 秒）。前回の次の一手（store.jsonl だけの push を絞る）は見送り: 台帳が Markdown になった 36e1263（12-14）以降 store.jsonl だけの push がなく、減らせる試行がない。ほかの観点は前回のまま: 並列（OS / Python の matrix）・原因の出力（reusable-junit-identity と producer-failed、6 報告）・時間の素材（各ジョブの JUnit）・cli_args / xprobe の vendor は使用済み、SakAnalytics・ONTO・OLNM・PythDRagoras は ci.yml とテストで未使用で、全体が 60 秒前後のため当てはめる効果は未確認。baseline と test の二重実行は vendor-locked ジョブがなく当てはまらない。今回は実装なし。次の一手: 実行時間か push の頻度が変わるまで、いまの形を維持する。
 
 ## CIRF-cli_args
 
