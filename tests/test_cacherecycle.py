@@ -220,6 +220,12 @@ class SyncTests(Base):
         self.assertTrue(outside.exists())
 
 
+def png_chunks(header, *chunks):
+    return b"\x89PNG\r\n\x1a\n" + b"".join(
+        struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        for kind, body in ((b"IHDR", header), *chunks, (b"IEND", b"")))
+
+
 def png(width: int, height: int, pixels: list[tuple[int, int, int, int]], filters: tuple[int, ...] = (0,)) -> bytes:
     """A test PNG (RGBA, 8 bit) whose rows cycle through the given filter types, so the decoder meets all five."""
     stride, raw, previous = width * 4, b"", bytes(width * 4)
@@ -233,35 +239,84 @@ def png(width: int, height: int, pixels: list[tuple[int, int, int, int]], filter
             out.append((v - (0, a, b, (a + b) >> 1, paeth)[kind]) & 255)
         raw += bytes((kind,)) + bytes(out)
         previous = line
-    return ccr._png_encode(1, 1, b"\0" * 4)[:8] + b"".join(
-        struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-        for kind, body in ((b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)),
-                           (b"IDAT", zlib.compress(raw)), (b"IEND", b"")))
+    return png_chunks(struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0), (b"IDAT", zlib.compress(raw)))
 
 
 RED, BLUE, CLEAR = (255, 0, 0, 255), (0, 0, 255, 255), (0, 0, 0, 0)
 
 
 class SizeTests(Base):
+    def test_png_compression_and_lower_pixel_budget(self):
+        rgba = bytes(RED + BLUE)
+        header = struct.pack(">IIBBBBB", 2, 1, 8, 6, 0, 0, 0)
+        for level in (-1, 0, 9):
+            encoded = ccr.png_encode(2, 1, rgba, compression=level)
+            self.assertEqual(encoded, png_chunks(header, (b"IDAT", zlib.compress(b"\0" + rgba, level))))
+            self.assertEqual(ccr.png_decode(encoded, max_pixels=2), (2, 1, rgba))
+            with self.assertRaises(ccr.UnsupportedPNG):
+                ccr.png_decode(encoded, max_pixels=1)
+        for limit in (True, 0, 1.0, (1 << 24) + 1):
+            with self.assertRaises(ValueError):
+                ccr.png_decode(encoded, max_pixels=limit)
+        for width, data, level in ((0, b"", 9), (1, rgba, 9), (2, rgba, 10)):
+            with self.assertRaises(ValueError):
+                ccr.png_encode(width, 1, data, compression=level)
+        for w, h, depth, interlace in ((4096, 4097, 8, 0), (2, 1, 16, 0), (2, 1, 8, 1)):
+            with self.assertRaises(ccr.UnsupportedPNG):
+                ccr.png_decode(png_chunks(struct.pack(">IIBBBBB", w, h, depth, 6, 0, 0, interlace), (b"IDAT", b"")))
+
+    def test_png_integrity_and_palette(self):
+        header = struct.pack(">IIBBBBB", 1, 1, 8, 3, 0, 0, 0)
+        palette = (b"PLTE", bytes(RED[:3]))
+        data = zlib.compress(b"\0\0")
+        encoded = png_chunks(header, palette, (b"tRNS", b"\x7f"), (b"IDAT", data[:3]), (b"IDAT", data[3:]))
+        self.assertEqual(ccr.png_decode(encoded), (1, 1, b"\xff\0\0\x7f"))
+        self.assertEqual(ccr.png_decode(encoded[:-12]), ccr.png_decode(encoded))
+        damaged = [
+            encoded[:-1], encoded[:-11], png_chunks(header[:-1], palette, (b"IDAT", data)),
+            png_chunks(header, (b"IDAT", data)), png_chunks(header, (b"PLTE", b"x"), (b"IDAT", data)),
+            png_chunks(header, palette, (b"tRNS", b"\0\0"), (b"IDAT", data)),
+        ]
+        for invalid in (b"bad", data[:-1], data + data, zlib.compress(b"\0\1"), zlib.compress(bytes(65536))):
+            damaged.append(png_chunks(header, palette, (b"IDAT", invalid)))
+        for i, image in enumerate(damaged):
+            with self.subTest(index=i), self.assertRaisesRegex(ValueError, "PNG is damaged"):
+                ccr.png_decode(image)
+
     def test_the_decoder_reads_every_filter_type(self):
         pixels = [(x * 40, y * 50, (x * y) % 256, 255 - x) for y in range(5) for x in range(6)]
-        width, height, rgba = ccr._png_decode(png(6, 5, pixels, filters=(0, 1, 2, 3, 4)))
+        width, height, rgba = ccr.png_decode(png(6, 5, pixels, filters=(0, 1, 2, 3, 4)))
         self.assertEqual((width, height, rgba), (6, 5, bytes(v for p in pixels for v in p)))
 
     def test_growing_pixel_art_stays_crisp(self):
-        out = ccr._png_decode(ccr.resize(png(2, 1, [RED, BLUE]), 4))
+        out = ccr.png_decode(ccr.resize(png(2, 1, [RED, BLUE]), 4))
         self.assertEqual(out[2][:16], bytes(RED * 2 + BLUE * 2))
         self.assertEqual(out[2][4 * 4 * 3:], bytes(CLEAR * 4))  # the 2:1 image is centred on a square
 
     def test_shrinking_averages_and_keeps_transparency(self):
-        _, _, rgba = ccr._png_decode(ccr.resize(png(2, 2, [RED, CLEAR, CLEAR, CLEAR]), 1))
+        _, _, rgba = ccr.png_decode(ccr.resize(png(2, 2, [RED, CLEAR, CLEAR, CLEAR]), 1))
         self.assertEqual(rgba, bytes((255, 0, 0, 64)))
 
+    def test_decoded_pixels_can_pick_nearest_without_averaging(self):
+        pixels = (2, 2, bytes(RED + BLUE + BLUE + BLUE))
+        self.assertEqual(ccr.resize_pixels(*pixels, 1), ccr.resize(ccr.png_encode(*pixels), 1))
+        self.assertEqual(ccr.png_decode(ccr.resize_pixels(*pixels, 1, nearest=True))[2], bytes(RED))
+        padded = ccr.resize_pixels(3, 1, bytes(CLEAR + RED + BLUE), 3, opaque=True, nearest=True)
+        self.assertEqual(ccr.png_decode(padded)[2], b"\xff" * 16 + bytes(RED + BLUE) + b"\xff" * 12)
+        for size in (0, 4097, True):
+            with self.assertRaises(ValueError):
+                ccr.resize_pixels(*pixels, size)
+        for options in ({"nearest": "false"}, {"opaque": 1}):
+            with self.assertRaises(ValueError):
+                ccr.resize_pixels(*pixels, 1, **options)
+        with self.assertRaises(ValueError):
+            ccr.resize_pixels(2, 2, b"\0", 1)
+
     def test_opaque_flattens_onto_the_top_left_colour_or_white(self):
-        _, _, rgba = ccr._png_decode(ccr.resize(png(2, 1, [BLUE, CLEAR]), 2, opaque=True))
+        _, _, rgba = ccr.png_decode(ccr.resize(png(2, 1, [BLUE, CLEAR]), 2, opaque=True))
         self.assertEqual(set(rgba[3::4]), {255})
         self.assertEqual(rgba[:4], bytes(BLUE))
-        _, _, white = ccr._png_decode(ccr.resize(png(1, 1, [CLEAR]), 1, opaque=True))
+        _, _, white = ccr.png_decode(ccr.resize(png(1, 1, [CLEAR]), 1, opaque=True))
         self.assertEqual(white, b"\xff\xff\xff\xff")
 
     def test_ico_holds_each_size_as_png(self):
@@ -280,7 +335,7 @@ class SizeTests(Base):
             with self.subTest(opaque=opaque):
                 expected = ccr.ico([ccr.resize(source, size, opaque=opaque) for size in sizes])
                 spec = "a.icon@16,32,48" + (":opaque" if opaque else "")
-                with patch.object(ccr, "_png_decode", wraps=ccr._png_decode) as decode:
+                with patch.object(ccr, "png_decode", wraps=ccr.png_decode) as decode:
                     self.assertEqual(ccr.derive(spec, store=self.store), expected)
                     decode.assert_called_once_with(source)
         with self.assertRaisesRegex(ValueError, "size must be"):
@@ -294,7 +349,7 @@ class SizeTests(Base):
     def test_specs(self):
         ccr.put(self.file("a.png", png(2, 2, [RED] * 4)), "a.icon", store=self.store)
         self.assertEqual(ccr.derive("a.icon", store=self.store), ccr.get("a.icon", store=self.store))
-        self.assertEqual(ccr._png_decode(ccr.derive("a.icon@8", store=self.store))[:2], (8, 8))
+        self.assertEqual(ccr.png_decode(ccr.derive("a.icon@8", store=self.store))[:2], (8, 8))
         self.assertEqual(ccr.derive("a.icon@16,32", store=self.store)[:4], b"\0\0\1\0")
         for bad in ("a.icon@", "a.icon@0", "a.icon@8:dark", "a.icon:opaque", "a.icon@8,", "a.icon@99999"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -361,7 +416,7 @@ class CommittedStoreTests(unittest.TestCase):
             with self.subTest(id=id):
                 row, raw = ccr._row(rows, id)
                 if row["mime"] == "image/png":
-                    ccr._png_decode(raw)
+                    ccr.png_decode(raw)
 
 
 class GuideRunTests(unittest.TestCase):
