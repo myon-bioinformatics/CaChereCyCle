@@ -79,10 +79,10 @@
 
 ## CIRF-Ironmate
 
-- 🕒 最終確認: 2026-12-15T07:06:03Z
+- 🕒 最終確認: 2026-12-16T08:05:40Z
 - 🏷 判定: ✅ 実施済み
-- 🔗 コミット: 6fe46addb43534f4134a5dca339d54ac3b2283f1
-- 📝 メモ: 並列（直列の解消）: 最長経路の Marp ジョブ（97〜132 秒、実行 49233632234・49219691859・49178825955・48972347030・49387619889）で、apt 導入（17〜40 秒）が依存のない checkout 3 本・setup-uv・setup-node・uv sync・npm ci 2 本（19〜22 秒）の後ろに直列だったのを、apt の復元と導入を先頭へ移して導入を Actions ネイティブの background + wait にして解消した。変更後 1 回（49484397208、緑）: Marp ジョブ 75 秒、ジョブ開始から試験開始まで 48〜75 秒 → 31 秒、apt 導入 19 秒は全部ほかの準備の裏、failure-identity の開始は実行開始から 108〜143 秒 → 87 秒。Install locked Marp CLI tools は 5〜9 秒 → 11 秒（取り合いの可能性、1 回のみで未確定）。契約テストは無変更で緑、actionlint --rfp findings 0。前回の日次 failure-identity の修正は 12-14 20:40 の日次（49387619889）で緑を確認。時間・入口・保管は使用済み、命題・判定・概念は未使用で未確認。次の一手: 次の 2〜3 回の push/日次で Marp ジョブ秒と安定性を見て、遅い・不安定なら 6fe46ad を取り消す。今は test（59〜82 秒、うち全 pytest 26〜40 秒）と Marp の試験工程（39〜47 秒）が並ぶ最長経路なので、次は pytest の中の重い試験を junit_timing で読む。follow-main の候補 JUnit の接続は候補のまま。
+- 🔗 コミット: 133d2fe8e4b91a26b80b2b873230db7f84b40040
+- 📝 メモ: 直列の解消=解消済み（6fe46ad）を変更後の push 7 回・日次 1 回で再確認し、維持: Marp ジョブ 97 / 82 / 69 / 64 / 71 / 76 / 84 秒・日次 74 秒（実行 49707163706 / 49698734048 / 49685813652 / 49682261164 / 49669902647 / 49657608507 / 49749209852、日次 49642302767。変更前 97〜132 秒）、すべて緑・再実行なし。apt 導入 14〜37 秒は background のままで、37 秒・28 秒の 2 回だけ wait が 11 秒残った。Install locked Marp CLI tools は 5〜11 秒。今の形は ci-scope 5〜10 秒 → test 65〜84 秒（全 pytest 27〜38 秒・817 件、いちばん遅い試験でも 1.8 秒で平ら）と Marp 64〜97 秒（試験 27〜47 秒、うち test_marp_pptx.py が大半）が同時 → failure-identity 19〜31 秒で、needs はどれも実依存。これ以上は test と Marp の両方を matrix で割らないと全体が縮まず、JUnit の成果物名・expected-reports・契約テストに及ぶ大きな変更なので見送り（候補、未計測）。49698734048 の 205 秒は test の開始待ち 73 秒（ランナー待ち）。Vendor locked baseline のジョブは無く、二重実行の許可は当てはまらない（follow-main の pytest は候補の別内容）。原因の出力=実施（133d2fe）: 日次の follow-main が 7 日で 4 回、候補の検査で赤になり（48400424811 / 48642526967 / 48871008933 / 49642302767）、候補の JUnit は保存されていたのにどの収集ジョブも読まず、落ちた試験はジョブログでしか分からなかったので、follow-main が失敗したときだけ動く follow-main-failure-identity（親の reusable-junit-identity、BlueProbe c22f8a2 と同じ形、権限は既存と同じ）を足した。契約テストに新ジョブの needs・if・権限・with を追加、手元 816 passed / 19 skipped（Python 3.15.0b4・Node 26.15.0）、NagoyAction actionlint --rfp（386c10d）findings 0、push 後の 49749209852 は緑（全体 118 秒、新ジョブは skipped で所要時間は変わらない）。新ジョブの実際の出力は、次に follow-main が赤になる回まで未確認。12-15 20:40 の日次の赤は乱数の試験 test_python_deck_writer_writes_what_the_js_writer_writes で、#422（7f99b60）で修正済み・以後の日次は未実行。時間（--durations・junit_timing）・入口・保管（nano_apt のキャッシュ）は使用済み、命題・判定・概念は ci.yml で未使用で当てはめ先は未確認。次の一手: 12-16 20:33 UTC 以降の日次で follow-main が緑に戻ったかを読み、赤なら follow-main-failure-identity-<attempt> の成果物に落ちた試験が出ているかを確かめる（出ていなければ 133d2fe を直すか取り消す）。
 
 ## CIRF-MAKIMONO
 
