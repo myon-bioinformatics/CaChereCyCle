@@ -123,6 +123,11 @@ python cacherecycle.py sync favicon.ico=Ironmate.icon@16,32,48 favicon-16.png=Ir
 
 縮小はブロック平均（透過で重み付け）、拡大は画素の複製なので、ドット絵はぼけない。元は 8 bit・非インターレースの PNG。
 
+`png_decode(data, max_pixels=1 << 24)` は幅・高さ・RGBA バイト列を返す。
+画素数の上限は用途に合わせて下げられる。上限超過と非対応形式は `UnsupportedPNG`、CRC 不一致や展開長の不一致は `ValueError` になる。
+`png_encode(width, height, rgba, compression=9)` は 1 画素 4 バイトの RGBA を PNG に変換する。圧縮レベルは zlib の既定値を使う `-1` または `0`〜`9` を選べる。
+`resize_pixels(width, height, rgba, size, opaque=True, nearest=True)` は復号済みの画素を正方形に収め、背景を不透明にして最近傍法で縮小する。両指定の既定値は `False` で、通常の `resize` と同じく透過とブロック平均を使う。
+
 ```python
 import cacherecycle as CCCC
 CCCC.put("icon.png", "OnTautoLogy.icon")      # 📥 → {"id", "sha256", "mime", "bytes", "changed"}
