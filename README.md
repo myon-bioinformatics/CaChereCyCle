@@ -24,9 +24,9 @@ One JSONL store for small assets (icons, favicons, diagrams) kept as Base64 — 
 | 自前の文字（2 の累乗個、2〜65536） | log₂ 個 | — | `ACGT`、絵文字、`spell_alphabet(…)` をつないだ・削ったもの |
 
 ```sh
-python cacherecycle.py spell --file deck.pptx --kinds 4096 > deck.spell      # 📜 ファイル → じゅもん（5 7 5 の行）
-python cacherecycle.py spell --spec OnTautoLogy.favicon --alphabet ACGT --one-line
-python cacherecycle.py unspell deck.spell --kinds 4096 --out deck.pptx       # 📜 じゅもん → ファイル
+python cccc.py spell --file deck.pptx --kinds 4096 > deck.spell      # 📜 ファイル → じゅもん（5 7 5 の行）
+python cccc.py spell --spec OnTautoLogy.favicon --alphabet ACGT --one-line
+python cccc.py unspell deck.spell --kinds 4096 --out deck.pptx       # 📜 じゅもん → ファイル
 ```
 
 - 🧾 CRC-16 で確かめる: 64・128 では 1 文字違い・隣どうしの入れ替えは必ず弾き、それ以外の変化は 65,536 回に 1 回すり抜ける。
@@ -48,7 +48,7 @@ python cacherecycle.py unspell deck.spell --kinds 4096 --out deck.pptx       # �
 - 現行の spell/unspell とCLIは入力全量を保持する。stdin対応はストリーミングを意味しない。CRC-16は誤記検出用で認証ではない。文字数が減ってもUTF-8バイト数や実トークン数の削減は保証しない。TalkCompressの実測で比較する。
 
 ```python
-import cacherecycle as CCCC
+import cccc as CCCC
 raw = b'ACGT\n'
 text = CCCC.spell(raw, 'ACGT', wrap=False)
 assert CCCC.unspell(text, 'ACGT') == raw
@@ -56,7 +56,7 @@ assert CCCC.unspell(text, 'ACGT') == raw
 
 ```python
 import zlib
-import cacherecycle as CCCC
+import cccc as CCCC
 raw = b'ACGT\n' * 1000
 text = CCCC.spell(zlib.compress(raw), 4096)
 assert zlib.decompress(CCCC.unspell(text, 4096)) == raw
@@ -73,9 +73,9 @@ assert zlib.decompress(CCCC.unspell(text, 4096)) == raw
 - 実JSONコーパスの保存比較は既存CIの `RepositoryJsonBundleTests` で共通化。TopOntoLogy の `tests/expected/*.json` と OnTautoLogy の `examples/*.json`（どちらも main。実際の commit と一覧は計測結果に残す）を、原本のGit blob ID・SHA-256・全バイト一致および破損拒否で検査する。raw / 個別CCZ / 単一TAR-CCZのmanifest込み容量とファイル数を別々に記録し、圧縮が有利とは仮定しない。上流の原本や配置は変更しない。既存のTopOntoLogy artifact形式は維持し、OnTautoLogyの比較結果は `repository-json-ontautology-candidate` に保存する。
 
 ```sh
-python cacherecycle.py archive pack data/ --out data.tar
-python cacherecycle.py archive list data.tar
-python cacherecycle.py archive get data.tar genome.fasta --out genome.fasta
+python cccc.py archive pack data/ --out data.tar
+python cccc.py archive list data.tar
+python cccc.py archive get data.tar genome.fasta --out genome.fasta
 ```
 
 一時ファイル・取得キャッシュ・ネットワーク・来歴管理はQueRyu。これは移管先APIの追加であり、QueRyuの既存汎用tar実装の削除・固定vendor更新は、呼び出し側の移管とCI確認後に行う。
@@ -96,18 +96,18 @@ python cacherecycle.py archive get data.tar genome.fasta --out genome.fasta
 
 ```sh
 # 📥 入れる（同じ中身なら何もしない。既定の上限 1 MiB、--max-bytes 0 で解除）
-python cacherecycle.py put docs/brand/favicon.png --id OnTautoLogy.favicon
+python cccc.py put docs/brand/favicon.png --id OnTautoLogy.favicon
 # 📋 一覧（prefix や --mime で絞り込み可） / 📤 取り出す（--out - で標準出力） / 🗑 消す
-python cacherecycle.py ls
-python cacherecycle.py ls Aoi. --mime text/markdown
-python cacherecycle.py get OnTautoLogy.favicon --out favicon.png
-python cacherecycle.py drop OnTautoLogy.favicon
+python cccc.py ls
+python cccc.py ls Aoi. --mime text/markdown
+python cccc.py get OnTautoLogy.favicon --out favicon.png
+python cccc.py drop OnTautoLogy.favicon
 # ⚡ 参照している id だけを手元へ（自分が前に書いた不要分は 🧹 片付け）
-python cacherecycle.py sync OnTautoLogy.favicon OnTautoLogy.icon --cache _site/brand
+python cccc.py sync OnTautoLogy.favicon OnTautoLogy.icon --cache _site/brand
 # 📐 サイズ別は保管せずその場で作る（NAME= で出力名を指定、元とファイルが変わらなければ作り直さない）
-python cacherecycle.py sync favicon.ico=xprobe.favicon@16,32,48 icon-180.png=xprobe.icon@180:opaque icon-512.png=xprobe.icon@512 --cache _site
+python cccc.py sync favicon.ico=xprobe.favicon@16,32,48 icon-180.png=xprobe.icon@180:opaque icon-512.png=xprobe.icon@512 --cache _site
 # 🎨 Ironmate のブランド一式（studio/brand/ の 18 ファイル、manifest.webmanifest 以外）がここから同じバイトで出る
-python cacherecycle.py sync favicon.ico=Ironmate.icon@16,32,48 favicon-16.png=Ironmate.icon@16 favicon-32.png=Ironmate.icon@32 \
+python cccc.py sync favicon.ico=Ironmate.icon@16,32,48 favicon-16.png=Ironmate.icon@16 favicon-32.png=Ironmate.icon@32 \
   favicon-48.png=Ironmate.favicon icon-192.png=Ironmate.icon app-512.png=Ironmate.app app-maskable-512.png=Ironmate.app \
   app-192.png=Ironmate.app@192 apple-touch-icon.png=Ironmate.apple-touch-icon icon.svg=Ironmate.logo mono.svg=Ironmate.logo-mono \
   dark-green.svg=Ironmate.logo-dark-green famicom.svg=Ironmate.logo-famicom gameboy.svg=Ironmate.logo-gameboy \
@@ -129,7 +129,7 @@ python cacherecycle.py sync favicon.ico=Ironmate.icon@16,32,48 favicon-16.png=Ir
 `resize_pixels(width, height, rgba, size, opaque=True, nearest=True)` は復号済みの画素を正方形に収め、背景を不透明にして最近傍法で縮小する。両指定の既定値は `False` で、通常の `resize` と同じく透過とブロック平均を使う。
 
 ```python
-import cacherecycle as CCCC
+import cccc as CCCC
 CCCC.put("icon.png", "OnTautoLogy.icon")      # 📥 → {"id", "sha256", "mime", "bytes", "changed"}
 CCCC.get("OnTautoLogy.icon")                  # 📤 bytes（sha256 で検証）
 CCCC.entry("OnTautoLogy.icon")                # 🔎 Base64 付きの 1 行（JSON のまま）
@@ -150,7 +150,7 @@ with CCCC.temporary_cache(["favicon.ico=xprobe.favicon@16,32,48"]) as cache:
 ```js
 // 🟩 Node: 親リポジトリの py_launch.cjs で関数名を指定して呼ぶ（__main__ を通らない）
 const { call } = require("./vendor/py_launch.cjs");
-call("cacherecycle.py", "sync", { args: [["OnTautoLogy.icon"]], kwargs: { cache: "_site/brand" } });
+call("cccc.py", "sync", { args: [["OnTautoLogy.icon"]], kwargs: { cache: "_site/brand" } });
 ```
 
 - 🏷 id は `<リポジトリ名>.<何か>`。リポジトリ名は表記どおり（`Err-o-RoadRunner.icon`・`OnTautoLogy.favicon`・`myon-bioinformatics.github.io.icon`、`A-Z a-z 0-9 _ -` とドット区切り）。大文字小文字だけ違う id は入れない（Windows・macOS では同じファイル名になる）。そのまま手元のファイル名になる
@@ -190,13 +190,13 @@ JS と LICENSE は移管前の [PSWB 実音声 CI](https://github.com/myon-bioin
 の成果物ともバイト一致を確認した。
 
 ```sh
-python -S cacherecycle.py sync --cache build/site/vendor \
+python -S cccc.py sync --cache build/site/vendor \
   tone-studio.min.js=Tone.js.studio \
   tone-studio.LICENSE.txt=Tone.js.studio-license \
   tone-studio.build.json=Tone.js.studio-build
 ```
 
-利用側はレビュー済み CCCC commit の `cacherecycle.py` と `store.jsonl` を取得し、
+利用側はレビュー済み CCCC commit の `cccc.py` と `store.jsonl` を取得し、
 この既存 CLI で復元する。復元に npm/Node は不要。更新は MAKIMONO の生成・検証、
 この 3 資産の採用、利用側の CCCC commit 更新と実音声検証を順に行う。
 このストアは上流のソースリポジトリや原本ライセンスを置き換えない。
@@ -220,7 +220,7 @@ uv run --no-project --with git+https://github.com/myon-bioinformatics/PySaiyanWe
 ## 🧰 CI 限定の apt 準備（`ci/nano_apt.py`）
 
 **RFP: CCCC が nano_apt の正規実装・オフライン回帰テストを所有。**
-`cacherecycle.py` は引き続き資産ストア・復活の呪文の単体ファイルであり、
+`cccc.py` は引き続き資産ストア・復活の呪文の単体ファイルであり、
 OS に依存する apt のインストーラーを起動時に読み込まない。
 `ci/nano_apt.py` は Linux (Debian/Ubuntu) 上で明示的に実行する専門機能。
 必要なリポジトリだけが、正規の CCCC ソースを SHA/バイト列で検証して
@@ -256,7 +256,7 @@ external authenticity claim. Corruption fails closed; the caller must
 explicitly remove an entry or use a different cache key when refreshing.
 
 ```python
-from cacherecycle import BinaryCache
+from cccc import BinaryCache
 from hashlib import sha256
 cache = BinaryCache(".cache/responses")
 key = sha256(b"source identity").hexdigest()
@@ -266,7 +266,7 @@ assert cache[key] == b"original bytes"
 
 ## Python 配布物の収録検査（任意の専門機能）
 
-`cccclib/distribution.py` は生成済み wheel / sdist のファイル一覧を調べ、利用側が明示した必須パスの欠落と除外パターンへの違反を検出する。`python -I -S cccclib/distribution.py FILE.whl --require entry.py --require lib/schema.json --forbid 'docs/*' --forbid '*/README.md'`。チェックアウトまたは固定SHAの当該ファイル単体で利用可能。正常は0、契約不一致は1、不正アーカイブ・入力は2。sdistでは単一のルートを除く。wheelの`.data`と`.dist-info`は保持する。案件固有資料の除外は明示的に選ぶ。ビルドに必要なREADME・ライセンス・メタデータを一律に除外しない。メンバー一覧の検査であり、CRC・内容の完全性・インストール・実行成功は別の検査。コア `cacherecycle.py` は専門機能をimportしない。
+`cccclib/distribution.py` は生成済み wheel / sdist のファイル一覧を調べ、利用側が明示した必須パスの欠落と除外パターンへの違反を検出する。`python -I -S cccclib/distribution.py FILE.whl --require entry.py --require lib/schema.json --forbid 'docs/*' --forbid '*/README.md'`。チェックアウトまたは固定SHAの当該ファイル単体で利用可能。正常は0、契約不一致は1、不正アーカイブ・入力は2。sdistでは単一のルートを除く。wheelの`.data`と`.dist-info`は保持する。案件固有資料の除外は明示的に選ぶ。ビルドに必要なREADME・ライセンス・メタデータを一律に除外しない。メンバー一覧の検査であり、CRC・内容の完全性・インストール・実行成功は別の検査。コア `cccc.py` は専門機能をimportしない。
 
 ### Actual CCZ candidate sizing
 
@@ -299,7 +299,7 @@ the full provider CI is the independent regression gate.
 
 ### Installed single-file CLI for OLNM
 
-The optional installation uses the same `cacherecycle.py` entry (no runtime
+Python uses `import cccc` and the checkout runs as `python -S cccc.py`. The installed distribution and command keep the name `cacherecycle` (no runtime
 dependencies). The repository asset store is not bundled into the wheel;
 supply an explicit `--store` for asset operations. The binary cache uses an
 explicit local directory and existing CCZ verification:

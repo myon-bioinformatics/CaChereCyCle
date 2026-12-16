@@ -12,8 +12,8 @@ import zlib
 from pathlib import Path
 from unittest.mock import patch
 
-import cacherecycle as CCCC
-from cacherecycle import IntegrityError
+import cccc as CCCC
+from cccc import IntegrityError
 from vendor.cli_args import load_vendored, run_cli
 
 resource_probe = load_vendored(
@@ -329,8 +329,8 @@ class ArchiveTests(unittest.TestCase):
                 self.assertFalse(list(self.root.glob(".output.*.partial")))
 
     def test_standalone_single_file(self):
-        standalone = self.root / "cacherecycle.py"
-        shutil.copyfile(Path(__file__).resolve().parents[1] / "cacherecycle.py", standalone)
+        standalone = self.root / "cccc.py"
+        shutil.copyfile(Path(__file__).resolve().parents[1] / "cccc.py", standalone)
         src = self.root / "source.txt"
         src.write_bytes(b"one-file archive")
         tar = self.root / "standalone.tar"

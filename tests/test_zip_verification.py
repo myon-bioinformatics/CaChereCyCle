@@ -7,7 +7,7 @@ import warnings
 import zipfile
 from pathlib import Path
 
-from cacherecycle import IntegrityError, verify_zip_archive
+from cccc import IntegrityError, verify_zip_archive
 
 
 class ZipVerificationTests(unittest.TestCase):

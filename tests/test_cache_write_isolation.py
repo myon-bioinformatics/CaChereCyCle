@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import cacherecycle as ccr
+import cccc as ccr
 from vendor.cli_args import Command, run_command
 
 
@@ -135,7 +135,7 @@ class CacheWriteIsolationTests(unittest.TestCase):
 from pathlib import Path
 import os, stat, sys, tempfile
 from unittest.mock import patch
-import cacherecycle as ccr
+import cccc as ccr
 os.umask(int(sys.argv[1]))
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)

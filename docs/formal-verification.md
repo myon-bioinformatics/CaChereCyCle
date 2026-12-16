@@ -1,6 +1,6 @@
 # Formal verification of cache deletion ownership
 
-`formal/Ownership.lean` models the deletion phase of `cacherecycle.sync()`:
+`formal/Ownership.lean` models the deletion phase of `cccc.sync()`:
 after the requested outputs are prepared, it removes obsolete entries from
 the previous cache manifest. Lean is fixed by `formal/lean-toolchain`, needs
 no Mathlib, and is separate from the standard-library runtime. The execution
@@ -49,7 +49,7 @@ the deletion boundary is the indexed name, not its recorded digest.
 The source file and JSONL store are outside the cache in these tests. Exact
 byte comparisons verify that they remain unchanged through the exercised
 sync sequences. These tests supplement the existing store round-trip, basic
-sync, PNG, and CLI tests in `tests/test_cacherecycle.py`.
+sync, PNG, and CLI tests in `tests/test_cccc.py`.
 
 ## Assumptions and limits
 

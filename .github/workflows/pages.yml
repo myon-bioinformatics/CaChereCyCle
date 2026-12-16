@@ -10,14 +10,14 @@ on:
       - "docs/guide.page.json"
       - "docs/evidence/browser.gif"
       - "store.jsonl"
-      - "cacherecycle.py"
+      - "cccc.py"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "docs/guide.page.json"
       - "docs/evidence/browser.gif"
       - "store.jsonl"
-      - "cacherecycle.py"
+      - "cccc.py"
       - ".github/workflows/pages.yml"
   schedule:
     - cron: "24 18 * * *"   # 🔁 daily: the guide follows PySaiyanWeBoo@main (the shared header) and the code its 🧩 機能一覧 reads

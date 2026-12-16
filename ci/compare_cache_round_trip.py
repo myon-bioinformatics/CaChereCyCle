@@ -8,7 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cacherecycle import BinaryCache, IntegrityError, archive_pack, archive_read_many, main as cache_cli, put, sync
+from cccc import BinaryCache, IntegrityError, archive_pack, archive_read_many, main as cache_cli, put, sync
 
 
 def checkpoint_relocation(root, output):
