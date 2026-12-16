@@ -156,10 +156,10 @@
 
 ## CIRF-PythDRagoras
 
-- 🕒 最終確認: 2026-12-15T13:29:05Z
+- 🕒 最終確認: 2026-12-16T15:57:18Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: 5c09a8af9499db6908b33c5a363d955cc40888b8
-- 📝 メモ: 直列の解消=当てはまらない: main の push 4 回（実行 49546172454 / 49544092101 / 49282619252 / 49279924145、すべて緑）で Vendor dispatch 18〜23 秒・Python result parity 10〜15 秒・changes 4〜7 秒は同時に始まり、pytest (Python 3.x) 36〜49 秒（うち「Test with JUnit」18〜25 秒）と actionlint 16〜20 秒は changes の product_changed / workflow_changed を読む実依存、failure-identity 13〜19 秒は全ジョブの結果と JUnit を読む実依存で、依存のない直列待ちはない。全体はランナー待ちがなければ 73 秒（49279924145）、待ちが重なると 201〜409 秒（49544092101 は failure-identity の開始待ちだけで 255 秒）で、ci.yml では縮められない。baseline と test の二重 pytest は vendor-locked ジョブがなく当てはまらない（下限 3.12 は Aoi なしで動く 2 本だけで全件とは別命題）。原因の出力は使用済み（a09b26b で follow-main の候補の JUnit、5c09a8a で junit-py3.12 を既存の収集へ。落ちたときの経路は CI では未観測のまま）。前回未確認だった観点: 入口は OLNM の olnm.py に pythdragoras の委譲があり使用可、SakAnalytics は vendor 済みだが ci.yml と scripts/ci_checks.py からの呼び出しはなく、ジョブの命題宣言（自前の conditions / set-cover）も CI では未使用で、5 ジョブ・各 50 秒未満では外せる重複した試行がないため見送り、ONTO・CCCC の再利用も同じ理由で当てはまらない。今回の実装なし。次の一手: テスト本体の unittest.TestCase と docs の実行例を pytest に寄せるかは所有者の判断待ち、main で赤が出たら junit-py3.12 と follow-main の収集経路が再実行なしで原因まで届くかを実行 ID で確かめる。
+- 📝 メモ: 直列の解消=当てはまらない（再確認。前回以降 #148〜#152 で ci.yml が変わり、日次は follow-main の検証済みコミットを全ジョブが読む形になった）: main の push 4 回（実行 49815048877 / 49651164139 / 49609548493 / 49569671872、すべて緑・再実行なし）で Vendor dispatch 23〜29 秒・Python result parity 13〜17 秒（49569671872 だけ 66 秒と 65 秒、工程の内訳は未確認）・changes 5〜12 秒は同時に作られ、pytest (Python 3.x) 33〜48 秒（うち「Test with JUnit」13〜16 秒、2 回分）と actionlint 20 秒は changes の出力を読む実依存、failure-identity 17〜19 秒は全ジョブの結果と JUnit を読む実依存で、依存のない直列待ちはない。日次（49744988883、101 秒）は follow-main 28 秒（うち再生成 15 秒）の後に parity 18 秒・Vendor dispatch 25 秒・pytest 43 秒・actionlint 25 秒が同時に始まり、follow-main の result-commit-sha / tree を checkout する実依存。全体はランナー待ちがなければ 71〜79 秒（49569671872 は 128 秒）、49815048877 の 428 秒は changes の開始待ち 124 秒と Vendor dispatch の開始待ち 308 秒で ci.yml では縮められない。Vendor dispatch と pytest の setup-node 4〜9 秒は vendor の py_launch.cjs と tests/test_fleet.py の Node 一致検査が実際に使い、契約でも固定されているので外さない。二重 pytest は vendor-locked ジョブがなく当てはまらない。12-14 以降の全実行に失敗・再実行はなく、原因の出力（junit-py3.12 と follow-main の収集経路）が赤のときに再実行なしで原因まで届くかは CI では未観測のまま。命題・判定・概念・保管は前回と同じ理由（5 ジョブ・各 50 秒未満で外せる重複した試行がない）で見送り、入口は OLNM の委譲に加えて #152 で正規の checkout 入口を宣言済み。今回の実装なし。次の一手: main で赤が出たら収集経路を実行 ID で確かめる、テスト本体を pytest に寄せるかは所有者の判断待ち。
 
 ## CIRF-QueRyu
 
