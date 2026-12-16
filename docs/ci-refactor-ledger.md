@@ -170,10 +170,10 @@
 
 ## CIRF-SakAnalytics
 
-- 🕒 最終確認: 2026-12-15T14:57:21Z
-- 🏷 判定: ⚪ 見送り
+- 🕒 最終確認: 2026-12-16T20:58:35Z
+- 🏷 判定: 🟡 候補あり
 - 🔗 コミット: —
-- 📝 メモ: 直列の解消: 当てはまらない（再確認）。main a064de5 までの push 実行 4 回（49563076441 / 49545829177 / 49544087674 / 49539871343）で、resolve-vendor 5〜17 秒の後に pytest ジョブ 51〜58 秒（うち pytest 工程 31〜39 秒、#158 の前は 38〜49 秒）・Vendor dispatch 23〜35 秒・actionlint 22〜25 秒が並列、parity 8〜15 秒は独立、collect 12〜17 秒が最後で、待ち行列のない実行は全体 86〜91 秒（残りの 229〜291 秒はランナー待ち）。12/15 の #159・#160 で 07 時の定時実行は parity・resolve-vendor・pytest・Vendor dispatch が follow-main（旧構造の 49485941619 で 82 秒、うち候補の全 pytest 検査 44 秒）の後に直列になったが、検査対象を follow-main の出力（result-commit-sha と result-tree-sha）に合わせるための実際の依存で、tests/test_fleet.py が契約として固定しているので解消しない。新構造の 07 時の実行はまだ無く、全体の秒数は未計測（旧構造は 106 秒）。命題: follow-main の検査（Python 3.15）と test ジョブ（Python 3.x）は同じコミット・ツリーで全 pytest を走らせるが Python の版が違い、親も result-tree-sha を「full CI coverage ではない」としているので二重ではない（3.x が実際に解決する版は未確認）。baseline（vendor-locked）ジョブは無く「許可」は当てはまらない。原因の出力は候補側の JUnit も follow-main-failure-identity で別に残る形になり使用中、判定は自リポジトリが提供元、保管は cacherecycle を使用中、概念と OLNM の入口は未確認。次の一手: 12/16 07 時の定時実行で新構造の全体秒数と follow-main → pytest の待ちを測り、旧構造より大きく伸びていれば所有者の判断材料として書く。
+- 📝 メモ: 直列の解消: 当てはまらない（再確認、実装なし）。main 8fe1317 までの push 実行 3 回（49818760392 / 49779845164 / 49730295605）で、resolve-vendor 6〜11 秒の後に pytest ジョブ 61〜71 秒（うち pytest 工程 40〜49 秒）と Vendor dispatch 18〜30 秒が並列、parity 9〜10 秒は独立、collect 13〜18 秒が最後で、待ち行列のない 2 回は全体 87〜137 秒、49818760392 は 431 秒のうち約 300 秒がランナー待ち。resolve-vendor → pytest は product_changed と Aoi の SHA を渡す実際の依存。07 時の定時実行の新構造を実測: 49741114553 は全体 158 秒（旧構造 49485941619 は 106 秒）で、follow-main 41 秒（再生成 20 秒、変更なしで候補の JUnit は無し）の後に pytest 66 秒・Vendor dispatch 28 秒・actionlint 29 秒が並ぶ。伸びた約 52 秒は検査対象を follow-main の出力に合わせる依存によるもので、tests/test_fleet.py の契約どおりなので解消しない。pytest 工程を matrix で 2 レーンに割る案は見送り: 手元の全 pytest 37.9 秒のうち上位 3 件で 13 秒と偏り、ジョブを増やすとランナー待ちに当たりやすく、効果は未計測。判定（候補）: uv.lock に ortools が無く、手元の CI と同じ経路（uv run --locked pytest）では tests/test_season_simulator.py の厳密ソルバーのテスト 24 件が skip（823 passed / 32 skipped、ほかに Node 6 件・propositions 2 件は手元の環境差の可能性）。CI の JUnit は成果物の取得先に届かず未確認だが、ci.yml に npb/season-requirements.txt を入れる工程は無いので、CI でも走っていない可能性が高い。依存の追加になるため実装せず所有者の判断待ち。命題は pythdragoras / pythlib/conditions、保管は cccc、原因の出力は failure-identity と follow-main-failure-identity、入口は #164 で OLNM の source checkout 入口を宣言済みで使用中、baseline（vendor-locked）ジョブは無く「許可」は当てはまらない、概念は未確認。次の一手: 所有者が望めば、既存の test ジョブに season-requirements を足して 24 件を CI で実行するか、skip を未確定として JUnit の集計に出す。
 
 ## CIRF-SciSeqInfSuites
 
