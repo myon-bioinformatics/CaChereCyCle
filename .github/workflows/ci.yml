@@ -80,7 +80,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Defer macOS portability to the existing daily full run.
+        os: ${{ fromJSON(github.event_name == 'schedule' && github.event.schedule == '49 20 * * *' && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest","windows-latest"]') }}
         python: ["3.x"]
     env:
       UV_PYTHON_PREFERENCE: only-managed
@@ -226,7 +227,7 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       commit-sha: ${{ github.sha }}
-      expected-reports: '["junit-nano-apt-py3.12/nano-apt.xml","junit-nano-apt-py3.15/nano-apt.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-macos-latest-py3.x/junit.xml","junit-node/node-junit.xml"]'
+      expected-reports: ${{ github.event_name == 'schedule' && github.event.schedule == '49 20 * * *' && '["junit-nano-apt-py3.12/nano-apt.xml","junit-nano-apt-py3.15/nano-apt.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-macos-latest-py3.x/junit.xml","junit-node/node-junit.xml"]' || '["junit-nano-apt-py3.12/nano-apt.xml","junit-nano-apt-py3.15/nano-apt.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-node/node-junit.xml"]' }}
       artifact-pattern: "junit-*"
       output-artifact: failure-identity
 
