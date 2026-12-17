@@ -37,10 +37,10 @@
 
 ## CIRF-CaChereCyCle
 
-- 🕒 最終確認: 2026-12-16T01:57:08Z
+- 🕒 最終確認: 2026-12-17T07:57:13Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: c89f4d089743fb4b043d744cec335631d68a2dbd
-- 📝 メモ: 直列の解消=当てはまらない（再確認）: push 3 回（実行 49544127047 / 49512850005 / 49497152138）と全ジョブが走る定時 1 回（49644337794）で、8 ジョブは同時に作られ各 7〜49 秒、最重の工程は unittest の「Run product tests with native JUnit」8〜13 秒（3 OS は matrix で同時）、直列なのは全 JUnit を集める failure-identity（12〜17 秒、needs は成果物への実依存）だけで、独立なのに待っている工程はない。49544127047 が 523 秒かかったのはランナーの割り当て待ち（ジョブ作成から開始まで 59〜471 秒、各ジョブの実行は 9〜30 秒）で、ワークフローの構造では縮められない。試行回数: 台帳だけの push を CI から外した c89f4d0 は維持（12-15 01:00 以降の台帳だけの push は push の実行 0 件、毎時の定時は agents-drift だけで 8〜18 秒）。前回の次の一手（store.jsonl だけの push を絞る）は見送り: 台帳が Markdown になった 36e1263（12-14）以降 store.jsonl だけの push がなく、減らせる試行がない。ほかの観点は前回のまま: 並列（OS / Python の matrix）・原因の出力（reusable-junit-identity と producer-failed、6 報告）・時間の素材（各ジョブの JUnit）・cli_args / xprobe の vendor は使用済み、SakAnalytics・ONTO・OLNM・PythDRagoras は ci.yml とテストで未使用で、全体が 60 秒前後のため当てはめる効果は未確認。baseline と test の二重実行は vendor-locked ジョブがなく当てはまらない。今回は実装なし。次の一手: 実行時間か push の頻度が変わるまで、いまの形を維持する。
+- 📝 メモ: 直列の解消=当てはまらない（再確認）: 前回以降の push 3 回（実行 49700443827 / 49778870817 / 49818808738）と全ジョブが走る定時 1 回（49901639545）で、8 ジョブは同時に作られ各 7〜39 秒、最重の工程は unittest の「Run product tests with native JUnit」8〜16 秒（3 OS は matrix で同時）、直列なのは全 JUnit を集める failure-identity（15〜20 秒、needs は成果物への実依存）だけで、独立なのに待っている工程はない。49700443827 の 382 秒と 49818808738 の 523 秒はランナーの割り当て待ち（ジョブ作成から開始まで 25〜289 秒 / 89〜472 秒、各ジョブの実行は 7〜39 秒）で、待ちのない 49778870817 は 57 秒、定時 49901639545 は 64 秒。入口を cccc.py に改めた #85（86750ac）の後もジョブ構成は同じ。Pages（build 19〜23 秒 → verify 34〜46 秒 → deploy 14〜17 秒）は成果物への実依存の直列、Lean verification は 1 ジョブ 33 秒で、どちらも当てはまらない。試行回数: 台帳だけの push を CI から外した c89f4d0 は維持（12-16 02:00 以降の push の実行は実コードの 3 件だけ、毎時の定時は agents-drift だけで 8〜19 秒）。ほかの観点は前回のまま: 並列（OS / Python の matrix）・原因の出力（reusable-junit-identity と producer-failed、6 報告）・時間の素材（各ジョブの JUnit）・cli_args / xprobe の vendor は使用済み、SakAnalytics・ONTO・OLNM・PythDRagoras は ci.yml とテストで未使用で、全体が 60 秒前後のため当てはめる効果は未確認。baseline と test の二重実行は vendor-locked ジョブがなく当てはまらない。今回は実装なし。次の一手: 実行時間か push の頻度が変わるまで、いまの形を維持する。
 
 ## CIRF-cli_args
 
