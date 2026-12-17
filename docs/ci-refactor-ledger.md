@@ -44,10 +44,10 @@
 
 ## CIRF-cli_args
 
-- 🕒 最終確認: 2026-12-16T02:57:27Z
+- 🕒 最終確認: 2026-12-17T08:57:24Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: 0e11467ce7fa1e0496c9396504056df3e02d6858
-- 📝 メモ: main は緑（134aae8 まで、開いている PR なし。前回以降の変更は #120 の cli_args.py とテストだけで ci.yml は同じ）。直列の解消は当てはまらない: 待ちのない push 2 回（run 49543585461 / 49442977430）で全体 84〜90 秒、changes（5〜6 秒）の後は全ジョブが同時に始まり、needs は実依存の changes と collector だけ。最長は core portability (macos) 57〜60 秒（setup-node 10〜11 秒＋pytest 28〜30 秒＋node --test 3〜4 秒）で、同じジョブ内の pytest と node --test を重ねても 3〜4 秒しか出ず、macOS のジョブか依存（xdist）を増やす分割は見送り。時間: 0e11467（local_server が getfqdn の逆引きを通らない）の効果を 2 回目の実行で確認し、macos の pytest 工程は 51〜60 秒 → 28 秒・30 秒で計測は 2 回になった（JUnit のテスト別秒数は未確認のまま）。docker-integration は 50〜51 秒のうちイメージの build が 29〜31 秒（層キャッシュあり、12/14 の run 49282581128 はジョブ全体で 31 秒）で、最長ではないため触っていない。並列（OS×Node の matrix）・原因の出力（reusable-junit-identity と負例）・入口（scripts/ci_checks.py）は使用済み、baseline はもともと再生成だけ（12〜20 秒）、判定（SakAnalytics）と概念（ONTO）は当てはまらず、保管は uv と docker の層キャッシュで足りている。今回の実装なし。次の一手（所有者の判断待ち・未実装）: push では node bridge (windows-latest・macos-latest / node latest) が core portability と同じ test_node_bridge.py＋node --test を同じ OS・Node・Python で走らせており、matrix の exclude で 2 ジョブ（20〜38 秒ずつ、全体の壁時計は変わらない見込み）を外せるが、tests/test_fleet.py が node レポート 6 本を必須として固定していて、直列の解消でも baseline の二重実行でもないため契約は書き換えていない。
+- 📝 メモ: main は緑（97f964b まで、開いている PR なし。前回以降は #121・#122・#123 で、前回の次の一手だった「push で core portability と node bridge が同じ bridge 検査を二重に走らせる」は #121（84fdcd2）で解消済み: push の core portability は bridge と setup-node を外し、macos 57〜60 秒 → 32〜35 秒、windows 35〜44 秒）。直列の解消は当てはまらない: push 3 回（run 49709889330 / 49799718461 / 49818915352）でジョブは最長でも test (3.15) の 49〜51 秒（pytest 25〜27 秒）、docker-integration 30〜49 秒（build 12〜30 秒）、changes（5〜6 秒）の後は全ジョブが同時に作られ、needs は実依存の changes と collector だけ。全体の壁時計は待ちのない回が 115 秒、後の 2 回は 627 秒・788 秒だが、内訳はランナーの割り当て待ち（ジョブごとに 50〜515 秒、changes 自体も 51〜251 秒待ち）で、ワークフローの直列ではない（アカウント全体の同時実行枠の混雑とみられるが、ほかのリポジトリの実行との重なりは未確認）。push 1 回はランナーを 20 ジョブ使うので、混雑時はジョブ数を減らすほうが効く見込みだが未計測で、node bridge の 6 レポートは tests/test_fleet.py の契約のため触っていない。並列（OS×Node の matrix）・原因の出力（reusable-junit-identity と負例）・入口（scripts/ci_checks.py）は使用済み、baseline は再生成だけ（11〜18 秒）、判定（SakAnalytics）と概念（ONTO）は当てはまらず、保管は uv と docker の層キャッシュで足りている。今回の実装なし。次の一手: 待ちが続くなら、同じ時刻に走っているほかのリポジトリの実行と突き合わせて混雑の元を特定する（cli_args の ci.yml では解消できない）。
 
 ## CIRF-DRAgoWing
 
