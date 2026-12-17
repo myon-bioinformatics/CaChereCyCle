@@ -169,41 +169,46 @@ print(json.dumps({"missing_rejected": missing_rejected,
                   "frame_sha256": hashlib.sha256(frame).hexdigest()},
                  sort_keys=True))
 """
-        for label, options in (
+        cases = (
             ("placement", {}),
             ("placement-and-private-name", {
                 "python_renames": {"cccc.py": {"_write_cache": "_write_cache_probe"}}}),
-        ):
+        )
+        observations = []
+
+        def observe(workspace, placements):
+            cwd = workspace / "isolated-cwd"
+            cwd.mkdir()
+            env = {name: os.environ[name] for name in ("SYSTEMROOT", "WINDIR")
+                   if name in os.environ}
+            env.update({name: str(cwd) for name in ("TMP", "TEMP", "TMPDIR")})
+            result = run_command_bytes(
+                Command((sys.executable, "-I", "-S", "-B", "-c", script,
+                         str(placements["cccc.py"]))),
+                cwd=cwd, env=env, timeout=20, max_output_bytes=16384)
+            observations.append(json.loads(result.stdout))
+            return result.stdout
+
+        reports = probe.relocation_probe_batch(
+            root, [{"files": {"cccc.py": "moved/renamed_cache.py"}, **options}
+                   for _, options in cases], observe=observe)
+        self.assertEqual(len(reports), len(cases))
+        self.assertEqual([report["baseline_reused"] for report in reports], [False, True])
+        self.assertEqual(len(observations), 3)
+        for observation in observations:
+            self.assertEqual(observation, observations[0])
+            self.assertEqual(observation["restored_sha256"],
+                             hashlib.sha256(b"expected output").hexdigest())
+            for field in ("missing_rejected", "replacement_rejected", "truncation_rejected"):
+                self.assertIs(observation[field], True)
+        for (label, options), report in zip(cases, reports, strict=True):
             with self.subTest(case=label):
-                observations = []
-
-                def observe(workspace, placements):
-                    cwd = workspace / "isolated-cwd"
-                    cwd.mkdir()
-                    env = {name: os.environ[name] for name in ("SYSTEMROOT", "WINDIR")
-                           if name in os.environ}
-                    env.update({name: str(cwd) for name in ("TMP", "TEMP", "TMPDIR")})
-                    result = run_command_bytes(
-                        Command((sys.executable, "-I", "-S", "-B", "-c", script,
-                                 str(placements["cccc.py"]))),
-                        cwd=cwd, env=env, timeout=20, max_output_bytes=16384)
-                    observations.append(json.loads(result.stdout))
-                    return result.stdout
-
-                report = probe.relocation_probe(
-                    root, {"cccc.py": "moved/renamed_cache.py"},
-                    observe=observe, **options)
                 self.assertEqual(report["status"], "pass", report)
                 self.assertTrue(report["candidate_attempted"], report)
+                self.assertEqual(report["baseline_sha256"], report["relocated_sha256"])
                 self.assertEqual(report["mutation_plan"]["relative_paths_changed"], 1)
                 self.assertEqual(report["mutation_plan"]["contents_changed"], int(bool(options)))
-                self.assertEqual(len(observations), 2)
-                self.assertEqual(observations[0], observations[1])
-                self.assertEqual(observations[0]["restored_sha256"],
-                                 hashlib.sha256(b"expected output").hexdigest())
-                for field in ("missing_rejected", "replacement_rejected", "truncation_rejected"):
-                    self.assertIs(observations[0][field], True)
-                self.assertEqual(source.read_bytes(), original)
+        self.assertEqual(source.read_bytes(), original)
 
     def test_measure_candidate_complete_storage_and_deduplication(self):
         a, b = b"repeat" * 128, b"\x00\x01"
