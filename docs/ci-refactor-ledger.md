@@ -191,10 +191,10 @@
 
 ## CIRF-TaxOntOy
 
-- 🕒 最終確認: 2026-12-17T00:57:55Z
+- 🕒 最終確認: 2026-12-20T15:57:43Z
 - 🏷 判定: ⚪ 見送り
 - 🔗 コミット: —
-- 📝 メモ: 直列の解消は当てはまらない（再確認）: main の push 実行 49815110484（b665315）/ 49798776305（1620dae）と前回の 49544120320 で Python result parity 8〜15 秒・test 30〜36 秒（最重の pytest 工程 18〜22 秒）・actionlint 7〜10 秒は needs なしで同時に作られ、全体 204〜320 秒のうち工程は 36 秒以下で残りはランナー待ち（開始まで 45〜173 秒、failure-identity は 15〜125 秒待ち）、定時の 49902532111 は follow-main 40 秒（再生成 20 秒）→ test 37 秒で test が生成コミットを検査する実依存。vendor-locked の baseline ジョブはなく全 pytest の二重実行もない。時間は手元で CI と同じ手順の pytest --durations（124 件 23 秒、Python 3.14.6、CI の 3.x の版は未確認）で最重が test_cli_rejects_old_layout_dependency 3.3 秒・次が 1.8 秒と偏りがなく分割の候補なし、前回以降の差分は #85（xprobe のロック同期）と #86（OLNM 向け入口の宣言、pyproject.toml）だけで ci.yml は不変、原因の出力（EoRR failure-identity・producer-failed 宣言・生 JUnit 保管）と入口（scripts/ci_checks.py、親の再利用ワークフロー）は使用済み、命題・判定・保管・概念は当てはまらない。次の一手: pytest 工程が 60 秒を超えるか単一テストが 10 秒を超えたら再訪、実装なし。
+- 📝 メモ: 直列の解消は当てはまらない（12-20 再確認）: main の push 実行 50548693960（85dec96）/ 50032796604（82c9eac）で Python result parity 7〜9 秒・test 28〜34 秒（最重の pytest 工程 19〜21 秒）・actionlint 9〜23 秒は needs なしで同時に作られ、全体 53〜394 秒の差はランナー待ち（50548693960 は開始まで 91〜238 秒、failure-identity は 111 秒待ち）、日次の定時 50538530510 / 50386340911 / 50155317679 は follow-main 21〜51 秒（再生成 12〜22 秒）→ test 26〜34 秒（pytest 15〜23 秒）で test が生成コミットを検査する実依存、いずれも緑・再実行なし。前回以降の ci.yml の差分は Node 26.15.1 の版指定（#88）だけ、#87 は relocation 試験の基準の使い回しで、vendor-locked の baseline ジョブと全 pytest の二重実行はない。時間は手元で CI と同じ手順の pytest --durations（124 件 27.6 秒、手元の Python の版と CI の 3.x の版は未確認）で最重が test_cli_rejects_old_layout_dependency 3.5 秒・次が 2.1 秒と偏りがなく分割の候補なし、原因の出力（EoRR failure-identity・producer-failed 宣言・生 JUnit 保管）と入口（scripts/ci_checks.py、親の再利用ワークフロー）は使用済み、命題・判定・保管・概念は当てはまらない。次の一手: pytest 工程が 60 秒を超えるか単一テストが 10 秒を超えたら再訪、実装なし。
 
 ## CIRF-TopOntoLogy
 
