@@ -44,10 +44,10 @@
 
 ## CIRF-cli_args
 
-- 🕒 最終確認: 2026-12-17T08:57:24Z
+- 🕒 最終確認: 2026-12-20T23:57:41Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: 0e11467ce7fa1e0496c9396504056df3e02d6858
-- 📝 メモ: main は緑（97f964b まで、開いている PR なし。前回以降は #121・#122・#123 で、前回の次の一手だった「push で core portability と node bridge が同じ bridge 検査を二重に走らせる」は #121（84fdcd2）で解消済み: push の core portability は bridge と setup-node を外し、macos 57〜60 秒 → 32〜35 秒、windows 35〜44 秒）。直列の解消は当てはまらない: push 3 回（run 49709889330 / 49799718461 / 49818915352）でジョブは最長でも test (3.15) の 49〜51 秒（pytest 25〜27 秒）、docker-integration 30〜49 秒（build 12〜30 秒）、changes（5〜6 秒）の後は全ジョブが同時に作られ、needs は実依存の changes と collector だけ。全体の壁時計は待ちのない回が 115 秒、後の 2 回は 627 秒・788 秒だが、内訳はランナーの割り当て待ち（ジョブごとに 50〜515 秒、changes 自体も 51〜251 秒待ち）で、ワークフローの直列ではない（アカウント全体の同時実行枠の混雑とみられるが、ほかのリポジトリの実行との重なりは未確認）。push 1 回はランナーを 20 ジョブ使うので、混雑時はジョブ数を減らすほうが効く見込みだが未計測で、node bridge の 6 レポートは tests/test_fleet.py の契約のため触っていない。並列（OS×Node の matrix）・原因の出力（reusable-junit-identity と負例）・入口（scripts/ci_checks.py）は使用済み、baseline は再生成だけ（11〜18 秒）、判定（SakAnalytics）と概念（ONTO）は当てはまらず、保管は uv と docker の層キャッシュで足りている。今回の実装なし。次の一手: 待ちが続くなら、同じ時刻に走っているほかのリポジトリの実行と突き合わせて混雑の元を特定する（cli_args の ci.yml では解消できない）。
+- 📝 メモ: main は緑（cc83cdf、開いている PR なし。前回以降は #124〜#126 と follow-main 2 件）。直列の解消=当てはまらない（12-20 再確認、今回の実装なし）: push 3 回（run 50055824191 / 50062570984 / 50553299479、すべて attempt 1）でジョブは最長でも node bridge (windows-latest) 37〜58 秒（setup-node 8〜13 秒・pytest 8〜10 秒）、docker-integration 36〜48 秒（build 16〜29 秒）、test (3.15) 35〜42 秒（pytest 25〜27 秒）、core portability (windows) 35〜37 秒（pytest 17〜22 秒）、changes（4〜9 秒）の後は全ジョブが同時に作られ、needs は実依存の changes と collector（17〜26 秒）だけ。全体の壁時計は待ちのない回が 82 秒、ほかは 213 秒・625 秒で、内訳はランナーの割り当て待ち。前回の次の一手だった混雑の元を特定した: 625 秒の回（12-19 23:22:50 開始、test の開始が 497 秒後）は、Node 26.15.1 の固定（#126 と同じ変更）が 23:21:58〜23:23:01 の約 60 秒間に公開リポジトリ約 20 本の main へ push され、その push による実行が約 45 本（CI・Pages など）同時に並んだ回で、cli_args の ci.yml の直列ではない（213 秒の回の重なりは未確認）。日次の定時（50670639822）は 78 秒で、follow-main 59 秒（最終候補の検査 30 秒）と macOS の 3 ジョブ 24〜37 秒が同時、直列なし。毎時の定時 50689843006 は cancelled: 親の reusable-follow-main の agents-drift で checkout が 299 秒止まって打ち切られたもので（同じ回の follow-main は 20 秒で成功、次の 23:39 の回は緑）、cli_args 側の原因ではない。baseline は再生成だけ（9〜14 秒）で二重実行の許可は当てはまらない。ほかの観点は変わらず: 並列（OS×Node の matrix）・原因の出力（reusable-junit-identity と負例）は使用済み、入口は #125 で NagoyAction の localci pytest に移行済み（scripts/ci_checks.py は削除）、判定（SakAnalytics）と概念（ONTO）は当てはまらず、保管は uv と docker の層キャッシュで足りている。次の一手: cli_args 側でやることはない。全リポジトリ一斉の push を時間をずらして行うと待ちが減る見込みだが未計測（親・運用側の話）。agents-drift の checkout 停止が再発するなら親の reusable-follow-main でその工程の timeout を短くする案を親の節で検討する。
 
 ## CIRF-DRAgoWing
 
