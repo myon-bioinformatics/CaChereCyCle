@@ -156,10 +156,10 @@
 
 ## CIRF-PythDRagoras
 
-- 🕒 最終確認: 2026-12-16T15:57:18Z
+- 🕒 最終確認: 2026-12-20T06:57:11Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: 5c09a8af9499db6908b33c5a363d955cc40888b8
-- 📝 メモ: 直列の解消=当てはまらない（再確認。前回以降 #148〜#152 で ci.yml が変わり、日次は follow-main の検証済みコミットを全ジョブが読む形になった）: main の push 4 回（実行 49815048877 / 49651164139 / 49609548493 / 49569671872、すべて緑・再実行なし）で Vendor dispatch 23〜29 秒・Python result parity 13〜17 秒（49569671872 だけ 66 秒と 65 秒、工程の内訳は未確認）・changes 5〜12 秒は同時に作られ、pytest (Python 3.x) 33〜48 秒（うち「Test with JUnit」13〜16 秒、2 回分）と actionlint 20 秒は changes の出力を読む実依存、failure-identity 17〜19 秒は全ジョブの結果と JUnit を読む実依存で、依存のない直列待ちはない。日次（49744988883、101 秒）は follow-main 28 秒（うち再生成 15 秒）の後に parity 18 秒・Vendor dispatch 25 秒・pytest 43 秒・actionlint 25 秒が同時に始まり、follow-main の result-commit-sha / tree を checkout する実依存。全体はランナー待ちがなければ 71〜79 秒（49569671872 は 128 秒）、49815048877 の 428 秒は changes の開始待ち 124 秒と Vendor dispatch の開始待ち 308 秒で ci.yml では縮められない。Vendor dispatch と pytest の setup-node 4〜9 秒は vendor の py_launch.cjs と tests/test_fleet.py の Node 一致検査が実際に使い、契約でも固定されているので外さない。二重 pytest は vendor-locked ジョブがなく当てはまらない。12-14 以降の全実行に失敗・再実行はなく、原因の出力（junit-py3.12 と follow-main の収集経路）が赤のときに再実行なしで原因まで届くかは CI では未観測のまま。命題・判定・概念・保管は前回と同じ理由（5 ジョブ・各 50 秒未満で外せる重複した試行がない）で見送り、入口は OLNM の委譲に加えて #152 で正規の checkout 入口を宣言済み。今回の実装なし。次の一手: main で赤が出たら収集経路を実行 ID で確かめる、テスト本体を pytest に寄せるかは所有者の判断待ち。
+- 📝 メモ: 直列の解消=当てはまらない（再確認。前回以降の ci.yml の差分は #154 の Node 26.15.1 への固定 3 行だけで、構造は同じ）: main の push 3 回（実行 50580738196 / 50548700168 / 49971344946、すべて緑・再実行なし）で Vendor dispatch 16〜26 秒・Python result parity 11〜14 秒・changes 4〜8 秒は同時に作られ、pytest (Python 3.x) 35〜42 秒（うち「Test with JUnit」15〜21 秒、#155 の後は 21 秒）と actionlint 23 秒は changes の出力を読む実依存、failure-identity 16〜19 秒は全ジョブの結果と JUnit を読む実依存で、依存のない直列待ちはない。日次 3 回（50460456833 / 50249529358 / 50001901237、108〜173 秒）は follow-main 30〜38 秒（うち再生成 13〜18 秒）の後に parity 12〜14 秒・Vendor dispatch 22〜26 秒・pytest 37〜41 秒・actionlint 21〜24 秒が同じ秒に作られて同時に走り、follow-main の result-commit-sha / tree を checkout する実依存。push の全体 120〜341 秒のうち 50548700168 の 341 秒は changes の開始待ち 140 秒と Vendor dispatch の開始待ち 239 秒（ランナー待ち）で ci.yml では縮められない。別ワークフローの 3-Way/5-Way 検証（50580737957、ジョブ 37 秒）は CI と同時に走る。二重 pytest は vendor-locked ジョブがなく当てはまらない。12-16 以降の全実行に失敗・再実行はなく、原因の出力（junit-py3.12 と follow-main の収集経路）が赤のときに再実行なしで原因まで届くかは CI では未観測のまま。命題・判定・概念・保管は前回と同じ理由（各ジョブ 45 秒未満で外せる重複した試行がない）で見送り、時間は工程の実測で足り、入口は OLNM の委譲と #152 の checkout 入口を宣言済み。今回の実装なし。次の一手: main で赤が出たら収集経路を実行 ID で確かめる、テスト本体を pytest に寄せるかは所有者の判断待ち。
 
 ## CIRF-QueRyu
 
