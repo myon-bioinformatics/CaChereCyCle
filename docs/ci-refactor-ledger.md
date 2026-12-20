@@ -37,10 +37,10 @@
 
 ## CIRF-CaChereCyCle
 
-- 🕒 最終確認: 2026-12-17T07:57:13Z
+- 🕒 最終確認: 2026-12-20T22:57:33Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: c89f4d089743fb4b043d744cec335631d68a2dbd
-- 📝 メモ: 直列の解消=当てはまらない（再確認）: 前回以降の push 3 回（実行 49700443827 / 49778870817 / 49818808738）と全ジョブが走る定時 1 回（49901639545）で、8 ジョブは同時に作られ各 7〜39 秒、最重の工程は unittest の「Run product tests with native JUnit」8〜16 秒（3 OS は matrix で同時）、直列なのは全 JUnit を集める failure-identity（15〜20 秒、needs は成果物への実依存）だけで、独立なのに待っている工程はない。49700443827 の 382 秒と 49818808738 の 523 秒はランナーの割り当て待ち（ジョブ作成から開始まで 25〜289 秒 / 89〜472 秒、各ジョブの実行は 7〜39 秒）で、待ちのない 49778870817 は 57 秒、定時 49901639545 は 64 秒。入口を cccc.py に改めた #85（86750ac）の後もジョブ構成は同じ。Pages（build 19〜23 秒 → verify 34〜46 秒 → deploy 14〜17 秒）は成果物への実依存の直列、Lean verification は 1 ジョブ 33 秒で、どちらも当てはまらない。試行回数: 台帳だけの push を CI から外した c89f4d0 は維持（12-16 02:00 以降の push の実行は実コードの 3 件だけ、毎時の定時は agents-drift だけで 8〜19 秒）。ほかの観点は前回のまま: 並列（OS / Python の matrix）・原因の出力（reusable-junit-identity と producer-failed、6 報告）・時間の素材（各ジョブの JUnit）・cli_args / xprobe の vendor は使用済み、SakAnalytics・ONTO・OLNM・PythDRagoras は ci.yml とテストで未使用で、全体が 60 秒前後のため当てはめる効果は未確認。baseline と test の二重実行は vendor-locked ジョブがなく当てはまらない。今回は実装なし。次の一手: 実行時間か push の頻度が変わるまで、いまの形を維持する。
+- 📝 メモ: 直列の解消=当てはまらない（12-20 再確認）: 前回以降の push 3 回（実行 50052977650 / 50053653255 / 50548746575）と全ジョブが走る定時 2 回（50538118130 / 50678253603）で、ジョブは同時に作られ各 8〜40 秒、最重の工程は unittest の「Run product tests with native JUnit」8〜14 秒（OS は matrix で同時）、直列なのは全 JUnit を集める failure-identity（16〜22 秒、needs は成果物への実依存）だけで、独立なのに待っている工程はない。50548746575 の 443 秒はランナーの割り当て待ち（ジョブ作成から開始まで 11〜356 秒、各ジョブの実行は 10〜33 秒）で、待ちの少ない 50053653255 は 107 秒、定時は 72〜73 秒。試行回数: #87（0af8eb7）で macOS の unittest が日次の定時だけになり push は 2 OS に減った（所有者側の変更、期待レポートも 5 件 / 6 件に分岐済み）、台帳だけの push を外した c89f4d0 は維持（期間中の push の実行は実コードの 3 件だけ）。原因の出力=候補（親の所有）: 定時 50385654903（12-18）は提供元の 10 ジョブがすべて成功し producer-failed=false なのに、共有コレクタ reusable-junit-identity の「Checkout pinned importer only」が xprobe の取得で 300 秒の接続タイムアウトになり collect が 316 秒で失敗、実行全体が赤になった（続く import は xml_structure の ModuleNotFoundError、recovery の証跡は保存済み、翌日以降の定時 2 回は緑で再発なし）。CCCC の ci.yml では直せないので、親の節を見る回に、取得失敗を「証跡未取得」として提供元の成否と分けて読める形にできるかを確かめる。ほかの観点は前回のまま: 並列（OS / Python の matrix）・原因の出力（producer-failed と期待レポート）・時間の素材（各ジョブの JUnit）・cli_args / xprobe の vendor は使用済み（#88 で xprobe batch による同一 baseline の再利用が追加）、SakAnalytics・ONTO・OLNM・PythDRagoras は ci.yml とテストで未使用（OnTautoLogy / TopOntoLogy は計測用の入力としてのみ取得）で、全体が 70 秒前後のため当てはめる効果は未確認。baseline と test の二重実行は vendor-locked ジョブがなく当てはまらない。今回は実装なし。次の一手: 実行時間か push の頻度が変わるまで、いまの形を維持する。
 
 ## CIRF-cli_args
 
