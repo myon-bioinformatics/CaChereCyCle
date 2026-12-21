@@ -23,6 +23,7 @@ on:
       - ".github/workflows/pages.yml"
   schedule:
     - cron: "24 18 * * *"   # 🔁 daily: the guide follows PySaiyanWeBoo@main (the shared header) and the code its 🧩 機能一覧 reads
+    - cron: "24 17 * * 2"   # 🎞️ weekly, an hour before the daily deploy: browser.gif follows that shared header too
 
 permissions:
   contents: read
@@ -39,8 +40,8 @@ jobs:
       guide_brand: CaChereCyCle   # ♻️ icon and favicon from CaChereCyCle (CaChereCyCle.icon / CaChereCyCle.favicon)
 
   evidence:
-    # 🎞️ A main push re-records the README's browser.gif from its receipt's plan and commits it (no manual runs).
-    if: github.event_name == 'push'
+    # 🎞️ A main push, and the weekly run, re-record the README's browser.gif from its receipt's plan and commit it (no manual runs).
+    if: github.event_name == 'push' || github.event.schedule == '24 17 * * 2'
     permissions:
       contents: write
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-evidence-commit.yml@main
