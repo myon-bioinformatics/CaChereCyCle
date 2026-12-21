@@ -1,40 +1,39 @@
 {
   "schema": "btk-evidence-gif/2",
   "gif": "browser.gif",
-  "bytes": 473603,
-  "sha256": "ad54cfbe90f76ad9fbe1034f57e039f5e1af0b0dfa5567973680cdb21de0ea99",
+  "bytes": 397691,
+  "sha256": "a0df64f2540606f43c3bb449df5ee355e0ca207057c1b3f2f7f4f768f1d07579",
   "frames": 17,
   "canvas": "720x512",
-  "browser": "chromium 158.0.8127.36",
+  "browser": "chromium 159.0.8154.58",
   "executable": {
-    "source": "revision",
-    "path": "/tmp/pwb/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell",
-    "revision": 1248
+    "source": "system",
+    "path": "/usr/bin/google-chrome"
   },
-  "recorded": "2026-11-29",
-  "commit": null,
+  "recorded": "2026-12-21",
+  "commit": "51489f8aa180079c743ffcaf07c31d53ea4b5362",
   "stills": {
     "dir": null,
     "files": []
   },
   "encoder": {
     "module": "PySaiyanWeBoo gif.js",
-    "web_ui": "d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f",
-    "bytes": 473603,
+    "web_ui": "29b24a5444567e8e60c76109bb854b463b1c7a77",
+    "bytes": 397691,
     "frames": 17,
     "colors": 255,
     "thin": 0,
     "attempts": 1,
     "stored": 17,
     "merged": 0,
-    "buckets": 7613,
+    "buckets": 15456,
     "overBudget": false,
-    "encodeMs": 295,
+    "encodeMs": 168,
     "images": 17,
     "reused": 0,
     "patches": 0,
     "synthesized": 0,
-    "capture_s": 10.2
+    "capture_s": 19.1
   },
   "limits": {
     "colors": 255,
@@ -44,12 +43,12 @@
   },
   "transfer": {
     "screenshots": 17,
-    "png_bytes": 2257064,
+    "png_bytes": 1989576,
     "identical": 0,
     "patches": 0,
     "calls": 6,
-    "sent_bytes": 3009448,
-    "gif_bytes": 473603
+    "sent_bytes": 2652788,
+    "gif_bytes": 397691
   },
   "mapped": [],
   "summary": {
@@ -69,7 +68,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
+      "generator": "pysaiyanweboo 29b24a5444567e8e60c76109bb854b463b1c7a77",
+      "overlay": null
     },
     {
       "label": "📥 put · 📋 ls · 📤 get（そのままの出力）",
@@ -83,7 +83,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
+      "generator": "pysaiyanweboo 29b24a5444567e8e60c76109bb854b463b1c7a77",
+      "overlay": null
     },
     {
       "label": "⚡ sync（✍️ 書く → ✅ そのまま → 🧹 片付け）",
@@ -97,7 +98,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
+      "generator": "pysaiyanweboo 29b24a5444567e8e60c76109bb854b463b1c7a77",
+      "overlay": null
     },
     {
       "label": "📐 サイズ展開（保管庫から展開した実物）",
@@ -111,7 +113,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
+      "generator": "pysaiyanweboo 29b24a5444567e8e60c76109bb854b463b1c7a77",
+      "overlay": null
     },
     {
       "label": "📚 機能全一覧（コードから自動生成）",
@@ -125,7 +128,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
+      "generator": "pysaiyanweboo 29b24a5444567e8e60c76109bb854b463b1c7a77",
+      "overlay": null
     },
     {
       "label": "📱 利用ガイド（スマホ幅）",
@@ -138,7 +142,8 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui d7d72ab7c5a8e7e2f486ad44d429c6f9876de35f"
+      "generator": "pysaiyanweboo 29b24a5444567e8e60c76109bb854b463b1c7a77",
+      "overlay": null
     }
   ],
   "plan": [
