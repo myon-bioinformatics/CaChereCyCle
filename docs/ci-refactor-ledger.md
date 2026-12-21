@@ -156,10 +156,10 @@
 
 ## CIRF-PythDRagoras
 
-- 🕒 最終確認: 2026-12-20T06:57:11Z
+- 🕒 最終確認: 2026-12-21T12:56:53Z
 - 🏷 判定: ✅ 実施済み
 - 🔗 コミット: 5c09a8af9499db6908b33c5a363d955cc40888b8
-- 📝 メモ: 直列の解消=当てはまらない（再確認。前回以降の ci.yml の差分は #154 の Node 26.15.1 への固定 3 行だけで、構造は同じ）: main の push 3 回（実行 50580738196 / 50548700168 / 49971344946、すべて緑・再実行なし）で Vendor dispatch 16〜26 秒・Python result parity 11〜14 秒・changes 4〜8 秒は同時に作られ、pytest (Python 3.x) 35〜42 秒（うち「Test with JUnit」15〜21 秒、#155 の後は 21 秒）と actionlint 23 秒は changes の出力を読む実依存、failure-identity 16〜19 秒は全ジョブの結果と JUnit を読む実依存で、依存のない直列待ちはない。日次 3 回（50460456833 / 50249529358 / 50001901237、108〜173 秒）は follow-main 30〜38 秒（うち再生成 13〜18 秒）の後に parity 12〜14 秒・Vendor dispatch 22〜26 秒・pytest 37〜41 秒・actionlint 21〜24 秒が同じ秒に作られて同時に走り、follow-main の result-commit-sha / tree を checkout する実依存。push の全体 120〜341 秒のうち 50548700168 の 341 秒は changes の開始待ち 140 秒と Vendor dispatch の開始待ち 239 秒（ランナー待ち）で ci.yml では縮められない。別ワークフローの 3-Way/5-Way 検証（50580737957、ジョブ 37 秒）は CI と同時に走る。二重 pytest は vendor-locked ジョブがなく当てはまらない。12-16 以降の全実行に失敗・再実行はなく、原因の出力（junit-py3.12 と follow-main の収集経路）が赤のときに再実行なしで原因まで届くかは CI では未観測のまま。命題・判定・概念・保管は前回と同じ理由（各ジョブ 45 秒未満で外せる重複した試行がない）で見送り、時間は工程の実測で足り、入口は OLNM の委譲と #152 の checkout 入口を宣言済み。今回の実装なし。次の一手: main で赤が出たら収集経路を実行 ID で確かめる、テスト本体を pytest に寄せるかは所有者の判断待ち。
+- 📝 メモ: 直列の解消=当てはまらない（再確認。前回以降 ci.yml と tests/test_fleet.py に差分なし、#156〜#159 は数値モジュールとテストの追加だけ）: main の push 2 回（実行 50780822992 / 50773015996、すべて緑・再実行なし、全体 96 秒）で changes 5〜7 秒・Python result parity 11〜13 秒・Vendor dispatch 17〜24 秒は同じ秒に作られて同時に走り、pytest (Python 3.x) 36〜44 秒（うち「Test with JUnit」15〜17 秒）は changes の product_changed を読む実依存、failure-identity 14〜22 秒は全ジョブの結果と JUnit を読む実依存で、依存のない直列待ちはない。日次 1 回（50752391142、全体 121 秒）は follow-main 30 秒（うち再生成 16 秒）の後に pytest 41 秒（Test with JUnit 22 秒）・actionlint 21 秒・parity 14 秒・Vendor dispatch 23 秒が同じ秒に作られて同時に走り、follow-main の result-commit-sha / tree を checkout する実依存。毎時の同期は 10〜27 秒。二重 pytest は vendor-locked ジョブがなく当てはまらない。12-11 より後の main に失敗・再実行はなく、原因の出力（junit-py3.12 と follow-main の収集経路）が赤のときに再実行なしで原因まで届くかは CI では未観測のまま。命題・判定・概念・保管は前回と同じ理由（各ジョブ 45 秒未満で外せる重複した試行がない）で見送り、時間は工程の実測で足り（テスト追加後も Test with JUnit は 15〜22 秒）、入口は OLNM の委譲と #152 の checkout 入口を宣言済み。今回の実装なし。次の一手: main で赤が出たら収集経路を実行 ID で確かめる、テスト本体を pytest に寄せるかは所有者の判断待ち。
 
 ## CIRF-QueRyu
 
