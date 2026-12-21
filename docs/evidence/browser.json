@@ -62,7 +62,7 @@
       "url": "/index.html",
       "viewport": "1280x800",
       "steps": [
-        "click label[for='ui-tabs-guide-1']",
+        "click label[for='ui-tabs-guide-0']",
         "scroll 340"
       ],
       "status": "pass",
@@ -76,7 +76,7 @@
       "url": "/index.html",
       "viewport": "1280x800",
       "steps": [
-        "click label[for='ui-tabs-guide-1']",
+        "click label[for='ui-tabs-guide-0']",
         "🔲 section.ui-card:has(> h3:has-text('📥 保管庫へ入れる'))"
       ],
       "status": "pass",
@@ -90,7 +90,7 @@
       "url": "/index.html",
       "viewport": "1280x800",
       "steps": [
-        "click label[for='ui-tabs-guide-1']",
+        "click label[for='ui-tabs-guide-0']",
         "🔲 section.ui-card:has(> h3:has-text('⚡ 使う分だけ'))"
       ],
       "status": "pass",
@@ -104,7 +104,7 @@
       "url": "/index.html",
       "viewport": "1280x800",
       "steps": [
-        "click label[for='ui-tabs-guide-1']",
+        "click label[for='ui-tabs-guide-0']",
         "🔲 section.ui-panel:has(> h2:has-text('📐 サイズ展開の仕様'))"
       ],
       "status": "pass",
@@ -118,7 +118,7 @@
       "url": "/index.html",
       "viewport": "1280x800",
       "steps": [
-        "click label[for='ui-tabs-guide-1']",
+        "click label[for='ui-tabs-guide-0']",
         "🔲 section.ui-panel:has(> h2:has-text('コマンド'))"
       ],
       "status": "pass",
@@ -132,7 +132,7 @@
       "url": "/index.html",
       "viewport": "392x848",
       "steps": [
-        "click label[for='ui-tabs-guide-1']"
+        "click label[for='ui-tabs-guide-0']"
       ],
       "status": "pass",
       "errors": [],
@@ -148,7 +148,7 @@
       "viewport": "1280x800",
       "steps": [
         {
-          "click": "label[for='ui-tabs-guide-1']"
+          "click": "label[for='ui-tabs-guide-0']"
         },
         {
           "scroll": 340
@@ -161,7 +161,7 @@
       "viewport": "1280x800",
       "steps": [
         {
-          "click": "label[for='ui-tabs-guide-1']"
+          "click": "label[for='ui-tabs-guide-0']"
         },
         {
           "frame": {
@@ -178,7 +178,7 @@
       "viewport": "1280x800",
       "steps": [
         {
-          "click": "label[for='ui-tabs-guide-1']"
+          "click": "label[for='ui-tabs-guide-0']"
         },
         {
           "frame": {
@@ -195,7 +195,7 @@
       "viewport": "1280x800",
       "steps": [
         {
-          "click": "label[for='ui-tabs-guide-1']"
+          "click": "label[for='ui-tabs-guide-0']"
         },
         {
           "frame": {
@@ -212,7 +212,7 @@
       "viewport": "1280x800",
       "steps": [
         {
-          "click": "label[for='ui-tabs-guide-1']"
+          "click": "label[for='ui-tabs-guide-0']"
         },
         {
           "frame": {
@@ -229,7 +229,7 @@
       "viewport": "392x848",
       "steps": [
         {
-          "click": "label[for='ui-tabs-guide-1']"
+          "click": "label[for='ui-tabs-guide-0']"
         }
       ]
     }
