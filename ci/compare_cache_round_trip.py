@@ -1,4 +1,4 @@
-"""Check the public listing and restore a Markdown asset into a fresh cache."""
+"""Restore a Markdown asset, check relocated cache restoration, restore a tar batch, and list public PNG assets."""
 
 import argparse
 import hashlib
