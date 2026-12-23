@@ -14,13 +14,17 @@ permissions:
   contents: read
 
 jobs:
+  # 🧰 One Linux runner: the 3.12/3.15 parity, nano_apt's offline regressions on both and Node's call by name
+  # (the composite already brings uv and both managed interpreters, so the extra lanes cost seconds, not jobs).
   python-result-parity:
     name: Python result parity
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event.schedule != '49 0-19,21-23 * * *'
     permissions:
       contents: read
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,39 +35,45 @@ jobs:
           candidate-versions: "3.12"
           case: >-
             {"script":"ci/compare_cache_round_trip.py","args":["{output}"],"output_tree":true}
-
-  nano-apt:
-    if: github.event.schedule != '49 0-19,21-23 * * *'
-    name: Nano apt source and offline regressions (Python ${{ matrix.python }})
-    runs-on: ubuntu-26.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.15"]
-    env:
-      UV_PYTHON_PREFERENCE: only-managed
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Nano apt standalone help and offline tests with native JUnit on 3.12 and 3.15 (never apt install)
+        if: ${{ !cancelled() }}
+        run: |
+          rc=0
+          for python in 3.12 3.15; do
+            uv run --no-project --python "$python" python -I -S ci/nano_apt.py --help >/dev/null || rc=1
+            uv run --no-project --python "$python" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml="reports/nano-apt-py$python.xml" || rc=1
+          done
+          exit "$rc"
+      - name: Fetch the parent's py_launch.cjs
+        if: ${{ !cancelled() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: myon-bioinformatics/myon-bioinformatics
+          ref: main
+          path: .parent
+          sparse-checkout: tools/py_launch.cjs
+          sparse-checkout-cone-mode: false
           persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - if: ${{ !cancelled() }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          version: "latest"
-          python-version: "${{ matrix.python }}"
-          activate-environment: true
-      - name: Standalone CLI help (never apt install)
-        run: python -I -S ci/nano_apt.py --help
-      - name: Run offline tests with native JUnit (never apt install)
-        run: uv run --no-project --python "${{ matrix.python }}" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt.xml
+          node-version: '26.15.1'
+      - name: put → entry → sync from Node
+        if: ${{ !cancelled() }}
+        run: |
+          PYTHON="$(uv python find 3.15)" node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/node-junit.xml tests/test_py_launch.cjs
       - name: Preserve raw JUnit (including failed tests)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: junit-nano-apt-py${{ matrix.python }}
-          path: reports/nano-apt.xml
+          name: junit-linux-lanes
+          path: |
+            reports/nano-apt-py3.12.xml
+            reports/nano-apt-py3.15.xml
+            reports/node-junit.xml
           if-no-files-found: error
           retention-days: 14
+
   actionlint:
     if: github.event.schedule != '49 0-19,21-23 * * *'
     permissions:
@@ -200,47 +210,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  node:
-    if: github.event.schedule != '49 0-19,21-23 * * *'
-    name: Node call by name (py_launch.cjs)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      UV_PYTHON_PREFERENCE: only-managed
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Fetch the parent's py_launch.cjs (pinned)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: myon-bioinformatics/myon-bioinformatics
-          ref: main
-          path: .parent
-          sparse-checkout: tools/py_launch.cjs
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '26.15.1'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "latest"
-          python-version: "3"  # the newest 3.x
-          activate-environment: true
-      - name: put → entry → sync from Node
-        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=node-junit.xml tests/test_py_launch.cjs
-      - name: Preserve Node JUnit
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: junit-node
-          path: node-junit.xml
-          if-no-files-found: error
-          retention-days: 14
-
   failure-identity:
-    needs: [nano-apt, actionlint, test, node, python-result-parity]
+    needs: [python-result-parity, actionlint, test]
     if: ${{ !cancelled() && (github.event.schedule != '49 0-19,21-23 * * *' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
@@ -249,7 +220,7 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       commit-sha: ${{ github.sha }}
-      expected-reports: ${{ github.event_name == 'schedule' && github.event.schedule == '49 20 * * *' && '["junit-nano-apt-py3.12/nano-apt.xml","junit-nano-apt-py3.15/nano-apt.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-macos-latest-py3.x/junit.xml","junit-node/node-junit.xml"]' || '["junit-nano-apt-py3.12/nano-apt.xml","junit-nano-apt-py3.15/nano-apt.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-node/node-junit.xml"]' }}
+      expected-reports: ${{ github.event_name == 'schedule' && github.event.schedule == '49 20 * * *' && '["junit-linux-lanes/nano-apt-py3.12.xml","junit-linux-lanes/nano-apt-py3.15.xml","junit-linux-lanes/node-junit.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml","junit-macos-latest-py3.x/junit.xml"]' || '["junit-linux-lanes/nano-apt-py3.12.xml","junit-linux-lanes/nano-apt-py3.15.xml","junit-linux-lanes/node-junit.xml","junit-ubuntu-latest-py3.x/junit.xml","junit-windows-latest-py3.x/junit.xml"]' }}
       artifact-pattern: "junit-*"
       output-artifact: failure-identity
 
