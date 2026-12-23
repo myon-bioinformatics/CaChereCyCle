@@ -711,28 +711,21 @@ class SharedJUnitHandoffTests(unittest.TestCase):
             ' --require "finishes=timed_out == false" --require "not_hung=hung == false"'
             ' --expect "keeps_talking=longest_silence_seconds < 60" --'
             f"' || '' }}}} {suite}"))
-        gate, keep = steps[run + 1], steps[run + 2]
-        self.assertIn(observed, gate.splitlines())
-        self.assertNotIn("continue-on-error", gate)
-        self.assertEqual(folded(gate), (
-            f"python -S {deps}/nagoyaction/nagoyaction.py role-report {facts} --observation run={facts}"
-            ' --scope "${{ github.run_id }}/attempt-${{ github.run_attempt }}/${{ matrix.os }}-py${{ matrix.python }}"'
-            f" --onto-source {deps}/onto/onto.py --pyth-source {deps}/pythdragoras/pythlib/conditions.py"
-            f" --saka-source {deps}/sakanalytics/sakalib/metrics.py --report reports/sentinel/role-report.json"))
-        # Not junit-*: the collector's expected reports and artifact pattern stay exact.
-        for expected in ("uses: actions/upload-artifact@", observed.strip(), "          name: sentinel-${{ matrix.os }}-py${{ matrix.python }}",
-                         "          path: reports/sentinel/", "          if-no-files-found: error", "          retention-days: 14"):
-            self.assertIn(expected, keep)
-        providers = {}
-        for step in steps[:run]:
-            if f"          path: {deps}/" in step:
-                providers[step.split("          repository: ", 1)[1].splitlines()[0]] = step
-        self.assertEqual(sorted(providers), [f"myon-bioinformatics/{name}" for name in (
-            "Err-o-RoadRunner", "NagoyAction", "ONTO", "PythDRagoras", "SakAnalytics")])
-        for step in providers.values():  # 🔁 own sources follow main; only the files the two commands load
-            for expected in (linux, "          ref: main", "          sparse-checkout: |", "          sparse-checkout-cone-mode: false",
-                             "          persist-credentials: false"):
-                self.assertIn(expected, step.splitlines())
+        # 🧩 The parent's shared action fetches the five providers from main, runs role-report and keeps the observation
+        # (its contents are pinned by the parent's tests); here: where it is called, with which inputs, under which condition.
+        shared = "        uses: myon-bioinformatics/myon-bioinformatics/.github/actions/sentinel@main"
+        declared = lambda step: [line for line in step.splitlines() if not line.startswith("      #")]
+        self.assertEqual(declared(steps[run - 1]), [  # before the wrapped suite, Linux only
+            "name: Fetch the sentinel and its gate providers", linux, shared,
+            "        with:", "          stage: fetch", f"          path: {deps}"])
+        self.assertEqual(declared(steps[run + 1]), [  # no continue-on-error: a failed proposition fails the job
+            "name: Gate and preserve the suite observation", observed, shared,
+            "        with:", "          stage: gate", f"          path: {deps}", "          observation: reports/sentinel",
+            "          scope: ${{ github.run_id }}/attempt-${{ github.run_attempt }}/${{ matrix.os }}-py${{ matrix.python }}",
+            # Not junit-*: the collector's expected reports and artifact pattern stay exact.
+            "          artifact: sentinel-${{ matrix.os }}-py${{ matrix.python }}"])
+        self.assertEqual(job.count(shared), 2)
+        self.assertNotIn(f"path: {deps}/", job)  # no provider is fetched beside the shared action
 
     def test_linux_suite_runs_under_the_sentinel_and_its_propositions_gate_the_job(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
@@ -740,17 +733,25 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self._assert_sentinel_gate(job)
         self.assertIn("    timeout-minutes: 5\n", job)
         self.assertIn('artifact-pattern: "junit-*"', workflow)
-        gate_if = ("      - name: Gate the suite observation on its declared propositions\n"
+        gate_if = ("      - name: Gate and preserve the suite observation\n"
                    "        if: ${{ !cancelled() && hashFiles('reports/sentinel/sentinel-facts.json') != '' }}")
+        fetch = "          stage: fetch\n          path: .test-deps/sentinel\n"
         for old, new in (
                 (' --require "not_hung=hung == false"', ""),
                 ("run --timeout 180 --summary", "run --timeout 180 --summary --exit-mode signal"),
                 (gate_if, gate_if + "\n        continue-on-error: true"),
-                ("--observation run=reports/sentinel/sentinel-facts.json", "--observation run=reports/other.json"),
-                ("name: sentinel-${{ matrix.os }}", "name: junit-sentinel-${{ matrix.os }}"),
+                (gate_if, gate_if.replace("!cancelled() && ", "")),
+                ("observation: reports/sentinel\n", "observation: reports/other\n"),
+                ("artifact: sentinel-${{ matrix.os }}", "artifact: junit-sentinel-${{ matrix.os }}"),
+                ("/${{ matrix.os }}-py${{ matrix.python }}\n          artifact:", "\n          artifact:"),
+                (fetch, "          stage: fetch\n          path: .test-deps/other\n"),
+                (fetch + "      - name: Run product tests with native JUnit", fetch + "      - name: Other\n        run: true\n      - name: Run product tests with native JUnit"),
+                ("        if: matrix.os == 'ubuntu-latest'\n        uses: myon-bioinformatics/myon-bioinformatics/.github/actions/sentinel@main",
+                 "        uses: myon-bioinformatics/myon-bioinformatics/.github/actions/sentinel@main"),
                 ("-q tests --junitxml=reports/junit.xml\n", "-q tests --junitxml=reports/junit.xml || true\n"),
                 ("matrix.os == 'ubuntu-latest' && 'python -S", "matrix.os != 'macos-latest' && 'python -S"),
-                ("repository: myon-bioinformatics/PythDRagoras\n          ref: main", "repository: myon-bioinformatics/PythDRagoras\n          ref: v1")):
+                ("actions/sentinel@main\n        with:\n          stage: gate", "actions/sentinel@v1\n        with:\n          stage: gate"),
+                ("actions/sentinel@main\n        with:\n          stage: fetch", "actions/sentinel@v1\n        with:\n          stage: fetch")):
             with self.subTest(broken=new or old):
                 mutated = job.replace(old, new)
                 self.assertNotEqual(job, mutated)
