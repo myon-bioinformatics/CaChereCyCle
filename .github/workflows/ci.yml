@@ -14,8 +14,6 @@ permissions:
   contents: read
 
 jobs:
-  # 🧰 One Linux runner: the 3.12/3.15 parity, nano_apt's offline regressions on both and Node's call by name
-  # (the composite already brings uv and both managed interpreters, so the extra lanes cost seconds, not jobs).
   python-result-parity:
     name: Python result parity
     if: github.event.schedule != '49 0-19,21-23 * * *'
@@ -23,8 +21,6 @@ jobs:
       contents: read
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    env:
-      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,15 +31,27 @@ jobs:
           candidate-versions: "3.12"
           case: >-
             {"script":"ci/compare_cache_round_trip.py","args":["{output}"],"output_tree":true}
-      - name: Nano apt standalone help and offline tests with native JUnit on 3.12 and 3.15 (never apt install)
+      # 🐍 python on PATH for py_launch; the managed 3.12 / 3.15 are already installed by the comparison above.
+      - if: ${{ !cancelled() }}
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          python-version: "3.15"
+          activate-environment: true
+      # 🧰 nano_apt (never apt install): standalone help and offline tests with native JUnit on the 3.12 floor and 3.15.
+      - name: Nano apt standalone help (Python 3.12)
         if: ${{ !cancelled() }}
-        run: |
-          rc=0
-          for python in 3.12 3.15; do
-            uv run --no-project --python "$python" python -I -S ci/nano_apt.py --help >/dev/null || rc=1
-            uv run --no-project --python "$python" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml="reports/nano-apt-py$python.xml" || rc=1
-          done
-          exit "$rc"
+        run: uv run --no-project --managed-python --python 3.12 -- python -I -S ci/nano_apt.py --help
+      - name: Nano apt offline tests (Python 3.12)
+        if: ${{ !cancelled() }}
+        run: uv run --no-project --managed-python --python 3.12 --with pytest==9.1.1 -- python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt-py3.12.xml
+      - name: Nano apt standalone help (Python 3.15)
+        if: ${{ !cancelled() }}
+        run: uv run --no-project --managed-python --python 3.15 -- python -I -S ci/nano_apt.py --help
+      - name: Nano apt offline tests (Python 3.15)
+        if: ${{ !cancelled() }}
+        run: uv run --no-project --managed-python --python 3.15 --with pytest==9.1.1 -- python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt-py3.15.xml
+      # 🟢 Node call by name: put → entry → sync through the parent's py_launch.cjs.
       - name: Fetch the parent's py_launch.cjs
         if: ${{ !cancelled() }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,8 +68,7 @@ jobs:
           node-version: '26.15.1'
       - name: put → entry → sync from Node
         if: ${{ !cancelled() }}
-        run: |
-          PYTHON="$(uv python find 3.15)" node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/node-junit.xml tests/test_py_launch.cjs
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/node-junit.xml tests/test_py_launch.cjs
       - name: Preserve raw JUnit (including failed tests)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

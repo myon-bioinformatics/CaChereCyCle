@@ -670,10 +670,10 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         linux = workflow.split("\n  python-result-parity:\n", 1)[1].split("\n  actionlint:\n", 1)[0]
         test = workflow.split("\n  test:\n", 1)[1].split("\n  failure-identity:\n", 1)[0]
-        nano = 'uv run --no-project --python "$python" --with pytest==9.1.1 python -m pytest -q ci/tests/test_nano_apt.py --junitxml="reports/nano-apt-py$python.xml" || rc=1'
+        nano = "uv run --no-project --managed-python --python 3.12 --with pytest==9.1.1 -- python -m pytest -q ci/tests/test_nano_apt.py --junitxml=reports/nano-apt-py3.12.xml"
         suite = "uv run --no-project --python \"${{ matrix.python == '3.x' && '3' || matrix.python }}\" --with pytest==9.1.1 python -m pytest -q tests --junitxml=reports/junit.xml"
         for body, stdlib, cmd, artifact, paths in (
-            (linux, 'uv run --no-project --python "$python" python -I -S ci/nano_apt.py --help', nano, "junit-linux-lanes",
+            (linux, "uv run --no-project --managed-python --python 3.12 -- python -I -S ci/nano_apt.py --help", nano, "junit-linux-lanes",
              ("reports/nano-apt-py3.12.xml", "reports/nano-apt-py3.15.xml", "reports/node-junit.xml")),
             (test, "python -I -S cccc.py --help", suite, "junit-${{ matrix.os }}-py${{ matrix.python }}", ("reports/junit.xml",)),
         ):
@@ -684,8 +684,10 @@ class SharedJUnitHandoffTests(unittest.TestCase):
                 self.assertNotIn("continue-on-error: true", body)
                 self.assertNotIn("unittest discover", body)
                 self.assertEqual(body.count(cmd), 1)
-        self.assertIn("for python in 3.12 3.15; do", linux)  # both nano_apt lanes run even when the first fails
-        self.assertIn('exit "$rc"', linux)
+        for python in ("3.12", "3.15"):  # each nano_apt lane runs even when another failed
+            self.assertIn(f"run: uv run --no-project --managed-python --python {python} -- python -I -S ci/nano_apt.py --help", linux)
+            self.assertIn(f"--junitxml=reports/nano-apt-py{python}.xml", linux)
+        self.assertNotIn("UV_PYTHON_PREFERENCE", linux)  # the comparison composite passes --managed-python itself
         collector = workflow.split("\n  failure-identity:\n", 1)[1].split("\n  follow-main:\n", 1)[0]
         for expected in ("needs: [python-result-parity, actionlint, test]",
                          "if: ${{ !cancelled() && (github.event.schedule != '49 0-19,21-23 * * *' || contains(needs.*.result, 'failure')) }}",
@@ -787,7 +789,7 @@ class SharedJUnitHandoffTests(unittest.TestCase):
         self.assertIn("enforce-rfp: true", workflow)
         self.assertNotIn("node -e", workflow)
         node = workflow.split("\n  python-result-parity:\n", 1)[1].split("\n  actionlint:\n", 1)[0]
-        self.assertIn('PYTHON="$(uv python find 3.15)" node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/node-junit.xml tests/test_py_launch.cjs', node)
+        self.assertIn('run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/node-junit.xml tests/test_py_launch.cjs', node)
         self.assertIn("sparse-checkout: tools/py_launch.cjs", node)
         self.assertNotIn("\n  node:\n", workflow)
         self.assertTrue((ROOT / "tests/test_py_launch.cjs").is_file())
