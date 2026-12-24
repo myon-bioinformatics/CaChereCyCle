@@ -1,13 +1,13 @@
 name: Pages
 
-# Publishes the usage guide: docs/guide.page.json (a pswb-page/1 spec, data only). The parent's reusable
+# Publishes the usage guide: docs/guide.page.toon (a pswb-page/1 spec, data only). The parent's reusable
 # workflow renders it with PySaiyanWeBoo@main (the shared header) — no HTML, CSS or JS lives in this repository.
 # Pull requests build the page (an invalid spec fails there); only main deploys.
 on:
   push:
     branches: [main]
     paths:
-      - "docs/guide.page.json"
+      - "docs/guide.page.toon"
       - "docs/evidence/browser.gif"
       - "docs/evidence/browser.json"   # 🎞️ the GIF's plan: a changed plan re-records it
       - "store.jsonl"
@@ -15,7 +15,7 @@ on:
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
-      - "docs/guide.page.json"
+      - "docs/guide.page.toon"
       - "docs/evidence/browser.gif"
       - "docs/evidence/browser.json"   # 🎞️ the GIF's plan: a changed plan re-records it
       - "store.jsonl"
@@ -35,7 +35,7 @@ jobs:
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-pages-static.yml@main
     with:
       artifact_path: _site
-      guide_page: docs/guide.page.json
+      guide_page: docs/guide.page.toon
       guide_assets: docs/evidence/browser.gif=demos/browser.gif
       guide_brand: CaChereCyCle   # ♻️ icon and favicon from CaChereCyCle (CaChereCyCle.icon / CaChereCyCle.favicon)
 

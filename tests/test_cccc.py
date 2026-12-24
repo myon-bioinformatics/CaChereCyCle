@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 sys.path.insert(0, str(ROOT))
 from vendor.cli_args import Command, run_cli, run_command_bytes
+from vendor.ironmate.ironlib.json_structure import parse_toon  # 📜 the guide original is TOON (pinned in vendor.lock.json)
 
 import cccc as ccr  # noqa: E402
 
@@ -420,11 +421,11 @@ class CommittedStoreTests(unittest.TestCase):
 
 
 class GuideRunTests(unittest.TestCase):
-    """📘 The ▶️ 実行 outputs in docs/guide.page.json are real: each ``$ python -S cccc.py …`` runs, in order, in an
+    """📘 The ▶️ 実行 outputs in docs/guide.page.toon are real: each ``$ python -S cccc.py …`` runs, in order, in an
     empty folder holding only cccc.py, icon.png and favicon.png (this repository's own), and prints what the guide shows."""
 
     def test_guide_outputs_are_what_the_cli_prints(self):
-        page = json.loads((ROOT / "docs/guide.page.json").read_text(encoding="utf-8"))
+        page = parse_toon((ROOT / "docs/guide.page.toon").read_text(encoding="utf-8"))
         tabs = next(block for block in page["blocks"] if block.get("type") == "tabs")["tabs"]
         run = next(block for tab in tabs for block in tab["blocks"] if block.get("title") == "▶️ 実行")
         steps, prompt = [], "$ python -S cccc.py "
