@@ -1,0 +1,144 @@
+schema: pswb-page/1
+title: ♻️ CaChereCyCle 利用ガイド
+theme: modern
+description: 小さな資産（アイコン・ファビコン・図）を Base64 として 1 か所の JSONL（store.jsonl）に保管し、一次ファイルは片付け、使う分だけ手元のキャッシュへサイズ展開して戻す標準ライブラリ製ツール。
+icon: ./icon.png
+favicon: ./favicon.png
+blocks[4]:
+  - type: badges
+    items[4]: 📄 単一ファイル,🧰 標準ライブラリのみ,🐍 Python 3.12+（テストは最新の 3.x）,🟩 Node からも呼べる
+  - type: tabs
+    id: guide
+    tabs[2]:
+      - label: 🎞 GIF デモ
+        blocks[1]:
+          - type: card
+            title: ♻️ 利用ガイドと動作デモ
+            text: 共通の利用ガイドを Chromium で撮ったデモです。🧩 機能一覧の ▶️ 実行 に載っている出力は、cccc.py を空のフォルダで実際に動かした結果そのままです（tests がガイドと突き合わせます）。
+            blocks[1]{type,src,alt}:
+              image,./demos/browser.gif,CaChereCyCle の利用ガイド（put / ls / get / sync / drop の実行結果、サイズ展開、機能全一覧、スマホ幅）
+      - label: 🧩 機能一覧
+        blocks[6]:
+          - type: section
+            title: 📥 取得
+            blocks[2]{type,text}:
+              text,1 ファイルを置くだけで動きます（pip 不要）。
+              output,"curl -fsSLO https://raw.githubusercontent.com/myon-bioinformatics/CaChereCyCle/main/cccc.py"
+          - type: section
+            title: 🏛 置き場所と寿命
+            blocks[1]:
+              - type: table
+                headers[4]: 役割,置き場所,中身,寿命
+                rows[3]:
+                  - [4]: 🏛 保管庫,store.jsonl（このリポジトリ）,"1 行 = 1 資産 {\"id\",\"sha256\",\"mime\",\"b64\"}、id 順",恒久
+                  - [4]: 🏷 参照,各リポジトリの既存 JSON / pages.yml,id だけ（例 OnTautoLogy.favicon）,恒久
+                  - [4]: ⚡ 手元,.cache/assets/（gitignore）,sync が書く <id><ext>,いつ消してもよい
+          - type: section
+            title: ▶️ 実行
+            blocks[5]:
+              - type: text
+                text: 📂 cccc.py だけを置いた空のフォルダで、このリポジトリのアイコン（icon.png）とファビコン（favicon.png）を入れて動かした、そのままの出力です。保管庫は cccc.py の隣の store.jsonl です。
+              - type: card
+                title: 📥 保管庫へ入れる（put）
+                text: 同じ中身なら書き換えず ♻️。既定の上限は 1 MiB（--max-bytes 0 で解除）。GIF デモなど大きいものはファイルのまま残します。
+                blocks[1]{type,text}:
+                  output,"$ python -S cccc.py put icon.png --id CaChereCyCle.icon\n📥 CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py put icon.png --id CaChereCyCle.icon\n♻️ CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py put favicon.png --id CaChereCyCle.favicon\n📥 CaChereCyCle.favicon  image/png  9362 B  e4451516"
+              - type: card
+                title: 📋 一覧・📤 取り出す（ls / get）
+                text: 取り出すときに SHA-256 を確かめます。@ を付けると、その場でサイズ展開します。打ち間違いには候補を出します。 初めて試すときは練習用の画像を使い、原本を手元に残します。まずサイズ指定なしで取り出し、原本と同じバイト列かを確認してください。サイズを変えた画像は原本との一致を調べる対象にはしません。
+                blocks[1]{type,text}:
+                  output,"$ python -S cccc.py ls\n🧊 CaChereCyCle.favicon  image/png  9362 B  e4451516\n🧊 CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py get CaChereCyCle.icon@192 --out icon-192.png\n📤 CaChereCyCle.icon@192 → icon-192.png\n$ python -S cccc.py get CaChereCyCle.favicon@16,32,48 --out favicon.ico\n📤 CaChereCyCle.favicon@16,32,48 → favicon.ico\n$ python -S cccc.py get CaChereCyCle.icom --out x.png\n❌ unknown id 'CaChereCyCle.icom' (did you mean 'CaChereCyCle.icon'?)"
+              - type: card
+                title: ⚡ 使う分だけ手元へそろえる（sync）
+                text: ID@spec か NAME=ID@spec を .cache/assets/ に書きます。2 回目は ✅ で作り直さず、外した分は自分が書いたものだけ 🧹 片付けます。
+                blocks[1]{type,text}:
+                  output,"$ python -S cccc.py sync CaChereCyCle.icon favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✍️ .cache/assets/CaChereCyCle.icon.png\n✍️ .cache/assets/favicon.ico\n✍️ .cache/assets/icon-180.png\n$ python -S cccc.py sync CaChereCyCle.icon favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✅ .cache/assets/CaChereCyCle.icon.png\n✅ .cache/assets/favicon.ico\n✅ .cache/assets/icon-180.png\n$ python -S cccc.py sync favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✅ .cache/assets/favicon.ico\n✅ .cache/assets/icon-180.png\n🧹 .cache/assets/CaChereCyCle.icon.png"
+              - type: card
+                title: 🗑 消す（drop）
+                text: 保管庫から 1 行を消します。
+                blocks[1]{type,text}:
+                  output,"$ python -S cccc.py drop CaChereCyCle.icon\n🗑 CaChereCyCle.icon  image/png  333243 B  384127c4"
+          - type: section
+            title: 📐 サイズ展開の仕様
+            blocks[6]:
+              - type: text
+                text: 元は 8 bit・非インターレースの PNG。縮小はブロック平均（透過で重み付け）、拡大は画素の複製なのでドット絵はぼけません。
+              - type: table
+                headers[2]: spec,出力
+                rows[4]:
+                  - [2]: ID,保管したバイト列そのまま
+                  - [2]: ID@192,192 px の正方形 PNG（透過を保つ）
+                  - [2]: "ID@180:opaque",透過を左上の色（透明なら白）で塗った PNG（ホーム画面用）
+                  - [2]: "ID@16,32,48",指定サイズをすべて格納した .ico
+              - type: text
+                text: 🖼 この利用ガイドのアイコンも、公開のたびに保管庫から展開しています（親の reusable-pages-static.yml の guide_brand。下はその実物）。
+              - type: card
+                title: CaChereCyCle.icon
+                text: 保管したまま（透過）
+                blocks[1]{type,src,alt,width,height}:
+                  image,./icon.png,CaChereCyCle.icon,96,96
+              - type: card
+                title: "CaChereCyCle.icon@180:opaque"
+                text: 180 px・透過を塗る（ホーム画面用）
+                blocks[1]{type,src,alt,width,height}:
+                  image,./icon-180.png,"CaChereCyCle.icon@180:opaque",96,96
+              - type: card
+                title: CaChereCyCle.favicon
+                text: 保管したまま（ファビコン）
+                blocks[1]{type,src,alt,width,height}:
+                  image,./favicon.png,CaChereCyCle.favicon,64,64
+          - type: section
+            title: 🐍 Python / 🟩 Node から呼ぶ
+            blocks[2]{type,text}:
+              output,"import cccc as CCCC\nCCCC.put(\"icon.png\", \"OnTautoLogy.icon\")\nCCCC.get(\"OnTautoLogy.icon\")\nCCCC.sync([\"OnTautoLogy.icon\", \"icon-192.png=OnTautoLogy.icon@192\"], cache=\"_site/brand\")"
+              output,"const { call } = require(\"./vendor/py_launch.cjs\");\ncall(\"cccc.py\", \"sync\", { args: [[\"OnTautoLogy.icon\"]], kwargs: { cache: \"_site/brand\" } });"
+          - type: section
+            title: 📜 復活の呪文・圧縮・可逆変換
+            blocks[8]:
+              - type: table
+                headers[2]: リポジトリ,責務
+                rows[4]:
+                  - [2]: QueRyu,取得・標準tar・一時DEFLATE圧縮・SHA-256検証
+                  - [2]: CaChereCyCle (CCCC),spell/unspellによる可逆文字符号化・公開資産ストア
+                  - [2]: TalkCompress,共有文法・変換手順・文字数/UTF-8/実トークン費用の比較
+                  - [2]: SciSeqInfSuites,DNA/RNA/タンパク質の配列ビット詰め SQS1
+              - type: text
+                text: spell/unspell は任意バイト列の可逆符号化であり、圧縮そのものではない。文字集合は64/128/4096、または重複なし・NFC安定・空白/制御/結合文字なしの2の累乗個（2〜65536）。復元に同じ順序の集合が必要。
+              - type: text
+                text: QueRyu の一時圧縮は zlib → CCCC spell の順。CCCC はバイト列をそのまま復元するため、圧縮済み入力を unspell した後は zlib.decompress 等で元データに戻す。tar化・大容量の一時保管はQueRyuの責務。
+              - type: text
+                text: 現行の spell/unspell とCLIは入力全量を保持する。stdin対応はストリーミングを意味しない。CRC-16は誤記検出用で認証ではない。文字数が減ってもUTF-8バイト数や実トークン数の削減は保証しない。TalkCompressの実測で比較する。
+              - type: text
+                text: 以下は使用例（既存の実測出力とは別）。
+              - type: card
+                title: 任意文字集合
+                blocks[1]{type,text}:
+                  output,"import cccc as CCCC\nraw = b'ACGT\\n'\ntext = CCCC.spell(raw, 'ACGT', wrap=False)\nassert CCCC.unspell(text, 'ACGT') == raw"
+              - type: card
+                title: DEFLATEしたバイトの符号化
+                blocks[1]{type,text}:
+                  output,"import zlib\nimport cccc as CCCC\nraw = b'ACGT\\n' * 1000\ntext = CCCC.spell(zlib.compress(raw), 4096)\nassert zlib.decompress(CCCC.unspell(text, 4096)) == raw"
+              - type: card
+                title: tarを文字列として共有（圧縮なし）
+                blocks[1]{type,text}:
+                  output,"python cccc.py spell --file data.tar --kinds 4096 > data.spell\npython cccc.py unspell data.spell --kinds 4096 --out restored.tar"
+  - type: section
+    title: Base64容量
+    blocks[2]:
+      - type: text
+        text: ファイル本体を読み込まず、サイズから計算します。
+      - type: file-capacity
+        id: capacity
+        label: 任意のファイルを選ぶ
+  - type: section
+    title: 🔗 リンク
+    blocks[1]:
+      - type: links
+        items[7]{label,href}:
+          📦 リポジトリ,"https://github.com/myon-bioinformatics/CaChereCyCle"
+          📖 README,"https://github.com/myon-bioinformatics/CaChereCyCle#readme"
+          📄 cccc.py,"https://github.com/myon-bioinformatics/CaChereCyCle/blob/main/cccc.py"
+          🏛 store.jsonl,"https://github.com/myon-bioinformatics/CaChereCyCle/blob/main/store.jsonl"
+          QueRyu,"https://github.com/myon-bioinformatics/QueRyu"
+          TalkCompress,"https://github.com/myon-bioinformatics/TalkCompress"
+          SciSeqInfSuites,"https://github.com/myon-bioinformatics/SciSeqInfSuites"
