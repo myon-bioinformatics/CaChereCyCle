@@ -604,8 +604,6 @@ class NanoAptTests(NanoAptFixture, unittest.TestCase):
 
     def archive_fake(self, archives, new_debs):
         """Fake apt that 'downloads' new_debs into the --archives directory on install."""
-        outer = self
-
         class Downloads(Fake):
             def __call__(self, argv, **kwargs):
                 if "install" in argv:
