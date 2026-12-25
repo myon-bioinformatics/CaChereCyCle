@@ -1060,22 +1060,17 @@ def _scan(path: Path | bytes, *, selected: str | None = None,
                 source = archive.extractfile(member)
                 if source is None:
                     raise IntegrityError(f"missing tar body: {name}")
-                digest, count = hashlib.sha256(), 0
                 buffer = io.BytesIO() if collect else None
                 with source, (buffer if buffer is not None else
                               open(partial, "wb") if partial is not None and name == selected
                               else nullcontext()) as dest:
-                    while block := source.read(_CHUNK):
-                        digest.update(block)
-                        count += len(block)
-                        if dest is not None:
-                            dest.write(block)
+                    receipt = verify_stream(source, destination=dest)
                     if buffer is not None:
                         captured[name] = buffer.getvalue()
-                        captured_bytes += count
-                if count != member.size:
+                        captured_bytes += receipt["bytes"]
+                if receipt["bytes"] != member.size:
                     raise IntegrityError(f"truncated tar member: {name}")
-                records.append({"name": name, "bytes": count, "sha256": digest.hexdigest()})
+                records.append({"name": name, **receipt})
             # tarfile can silently ignore missing terminators or appended garbage.
             # Require two zero end blocks and zero-only padding after the last body.
             handle.seek(archive.offset)
