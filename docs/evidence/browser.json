@@ -1,8 +1,8 @@
 {
   "schema": "btk-evidence-gif/2",
   "gif": "browser.gif",
-  "bytes": 409307,
-  "sha256": "a45b541209b63ee63de987f44757b03490d2acbaf8091a689df675f629839b17",
+  "bytes": 415181,
+  "sha256": "9e016bb78776d585de217b7afc2334ee6e295ec8b092f2a90afb009fa5a3bce5",
   "frames": 17,
   "canvas": "720x512",
   "browser": "chromium 159.0.8154.58",
@@ -11,29 +11,29 @@
     "path": "/usr/bin/google-chrome"
   },
   "recorded": "2026-12-25",
-  "commit": "1b84ad72c5273c12bae46bbb92cf3ba7d3ea0d79",
+  "commit": "2949d8c99a2230386f49bed0099da6b781cf3fd4",
   "stills": {
     "dir": null,
     "files": []
   },
   "encoder": {
     "module": "PySaiyanWeBoo gif.js",
-    "web_ui": "e6f22480ced37f50e1021f36ba86f27c1b6d5f4a",
-    "bytes": 409307,
+    "web_ui": "e51d868e3cab7ce50572075e5041a44a9f1c4381",
+    "bytes": 415181,
     "frames": 17,
     "colors": 255,
     "thin": 0,
     "attempts": 1,
     "stored": 17,
     "merged": 0,
-    "buckets": 12117,
+    "buckets": 12597,
     "overBudget": false,
-    "encodeMs": 161,
+    "encodeMs": 208,
     "images": 17,
     "reused": 0,
     "patches": 0,
     "synthesized": 0,
-    "capture_s": 23.2
+    "capture_s": 10.3
   },
   "limits": {
     "colors": 255,
@@ -43,12 +43,12 @@
   },
   "transfer": {
     "screenshots": 17,
-    "png_bytes": 1988374,
+    "png_bytes": 2007481,
     "identical": 0,
     "patches": 0,
     "calls": 6,
-    "sent_bytes": 2651188,
-    "gif_bytes": 409307
+    "sent_bytes": 2676668,
+    "gif_bytes": 415181
   },
   "mapped": [],
   "summary": {
@@ -68,7 +68,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e6f22480ced37f50e1021f36ba86f27c1b6d5f4a",
+      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
       "overlay": null
     },
     {
@@ -83,7 +83,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e6f22480ced37f50e1021f36ba86f27c1b6d5f4a",
+      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
       "overlay": null
     },
     {
@@ -98,7 +98,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e6f22480ced37f50e1021f36ba86f27c1b6d5f4a",
+      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
       "overlay": null
     },
     {
@@ -113,7 +113,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e6f22480ced37f50e1021f36ba86f27c1b6d5f4a",
+      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
       "overlay": null
     },
     {
@@ -128,7 +128,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e6f22480ced37f50e1021f36ba86f27c1b6d5f4a",
+      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
       "overlay": null
     },
     {
@@ -142,7 +142,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e6f22480ced37f50e1021f36ba86f27c1b6d5f4a",
+      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
       "overlay": null
     }
   ],
