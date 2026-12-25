@@ -1013,8 +1013,7 @@ def archive_pack(source: Path, out: Path) -> dict:
         with tarfile.open(partial, mode="x") as archive:
             created = True
             total, count = _add_tar_files(archive, source)
-        with partial.open("rb") as handle:
-            digest = hashlib.file_digest(handle, "sha256").hexdigest()
+        digest = _sha256_file(partial)
         os.link(partial, out)
     finally:
         if created:
@@ -1135,12 +1134,9 @@ def archive_get(archive: Path, member: str, out: Path, *, max_bytes: int = 1 << 
     if out.exists() or out.is_symlink():
         raise FileExistsError(f"archive output already exists: {out}")
     for digest in (sha256, archive_sha256):
-        if digest is not None and (not isinstance(digest, str) or re.fullmatch("[0-9a-f]{64}", digest) is None):
-            raise ValueError("expected SHA-256 must be 64 lowercase hexadecimal characters")
+        _expected(digest, None)
     if archive_sha256 is not None:
-        with archive.open("rb") as handle:
-            actual = hashlib.file_digest(handle, "sha256").hexdigest()
-        if actual != archive_sha256:
+        if _sha256_file(archive) != archive_sha256:
             raise IntegrityError("tar archive sha256 mismatch")
     # Unique temporary name avoids touching another writer's .partial file.
     with tempfile.NamedTemporaryFile(dir=out.parent, prefix=f".{out.name}.",

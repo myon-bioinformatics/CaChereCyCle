@@ -229,7 +229,7 @@ def png_chunks(header, *chunks):
 
 def png(width: int, height: int, pixels: list[tuple[int, int, int, int]], filters: tuple[int, ...] = (0,)) -> bytes:
     """A test PNG (RGBA, 8 bit) whose rows cycle through the given filter types, so the decoder meets all five."""
-    stride, raw, previous = width * 4, b"", bytes(width * 4)
+    raw, previous = b"", bytes(width * 4)
     for y in range(height):
         line = bytes(v for p in pixels[y * width:(y + 1) * width] for v in p)
         kind, out = filters[y % len(filters)], bytearray()
