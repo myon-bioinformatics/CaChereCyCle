@@ -161,7 +161,7 @@
       ]
     },
     {
-      "label": "📥 put · 📋 ls · 📤 get（そのままの出力）",
+      "label": "📥 put（そのままの出力）",
       "url": "/index.html",
       "viewport": "1280x800",
       "steps": [
@@ -170,7 +170,27 @@
         },
         {
           "frame": {
-            "selector": "section.ui-card:has(> h3:has-text('📥 保管庫へ入れる'))",
+            "selector": ".ui-accordion > details:has(> summary:has-text('📥 保管庫へ入れる'))",
+            "shape": "rect",
+            "color": "#10b981"
+          }
+        }
+      ]
+    },
+    {
+      "label": "📋 ls · 📤 get（そのままの出力）",
+      "url": "/index.html",
+      "viewport": "1280x800",
+      "steps": [
+        {
+          "click": "label[for='ui-tabs-guide-0']"
+        },
+        {
+          "click": ".ui-accordion > details:has(> summary:has-text('📋 一覧・📤 取り出す')) > summary"
+        },
+        {
+          "frame": {
+            "selector": ".ui-accordion > details:has(> summary:has-text('📋 一覧・📤 取り出す'))",
             "shape": "rect",
             "color": "#10b981"
           }
@@ -186,8 +206,31 @@
           "click": "label[for='ui-tabs-guide-0']"
         },
         {
+          "click": ".ui-accordion > details:has(> summary:has-text('⚡ 使う分だけ')) > summary"
+        },
+        {
           "frame": {
-            "selector": "section.ui-card:has(> h3:has-text('⚡ 使う分だけ'))",
+            "selector": ".ui-accordion > details:has(> summary:has-text('⚡ 使う分だけ'))",
+            "shape": "rect",
+            "color": "#38bdf8"
+          }
+        }
+      ]
+    },
+    {
+      "label": "🗑 drop（そのままの出力）",
+      "url": "/index.html",
+      "viewport": "1280x800",
+      "steps": [
+        {
+          "click": "label[for='ui-tabs-guide-0']"
+        },
+        {
+          "click": ".ui-accordion > details:has(> summary:has-text('🗑 消す')) > summary"
+        },
+        {
+          "frame": {
+            "selector": ".ui-accordion > details:has(> summary:has-text('🗑 消す'))",
             "shape": "rect",
             "color": "#38bdf8"
           }

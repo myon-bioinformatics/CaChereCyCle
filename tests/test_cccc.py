@@ -429,9 +429,9 @@ class GuideRunTests(unittest.TestCase):
         tabs = next(block for block in page["blocks"] if block.get("type") == "tabs")["tabs"]
         run = next(block for tab in tabs for block in tab["blocks"] if block.get("title") == "▶️ 実行")
         steps, prompt = [], "$ python -S cccc.py "
-        for card in run["blocks"]:
-            for block in card.get("blocks", ()):
-                for line in block["text"].splitlines() if block.get("type") == "output" else ():
+        for card in next(block for block in run["blocks"] if block["type"] == "accordion")["items"]:
+            for block in card["blocks"]:
+                for line in block["text"].splitlines() if block["type"] == "output" else ():
                     if line.startswith(prompt):
                         steps.append((line[len(prompt):].split(), []))
                     else:
