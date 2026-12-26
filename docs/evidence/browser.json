@@ -1,39 +1,39 @@
 {
   "schema": "btk-evidence-gif/2",
   "gif": "browser.gif",
-  "bytes": 415181,
-  "sha256": "9e016bb78776d585de217b7afc2334ee6e295ec8b092f2a90afb009fa5a3bce5",
-  "frames": 17,
+  "bytes": 581312,
+  "sha256": "43c81b41e152a09101179d20c57233927633ce346d9af6a2d9702f0b2be3fb3a",
+  "frames": 26,
   "canvas": "720x512",
   "browser": "chromium 159.0.8154.58",
   "executable": {
     "source": "system",
     "path": "/usr/bin/google-chrome"
   },
-  "recorded": "2026-12-25",
-  "commit": "2949d8c99a2230386f49bed0099da6b781cf3fd4",
+  "recorded": "2026-12-26",
+  "commit": "6cfcfaa41155b343a54d3580c3d52b3824cf0ab2",
   "stills": {
     "dir": null,
     "files": []
   },
   "encoder": {
     "module": "PySaiyanWeBoo gif.js",
-    "web_ui": "e51d868e3cab7ce50572075e5041a44a9f1c4381",
-    "bytes": 415181,
-    "frames": 17,
+    "web_ui": "2d96ff39471361742dee5c96840afdc254c0787a",
+    "bytes": 581312,
+    "frames": 26,
     "colors": 255,
     "thin": 0,
     "attempts": 1,
-    "stored": 17,
+    "stored": 26,
     "merged": 0,
-    "buckets": 12597,
+    "buckets": 13835,
     "overBudget": false,
-    "encodeMs": 208,
-    "images": 17,
+    "encodeMs": 355,
+    "images": 26,
     "reused": 0,
     "patches": 0,
     "synthesized": 0,
-    "capture_s": 10.3
+    "capture_s": 24.9
   },
   "limits": {
     "colors": 255,
@@ -42,17 +42,17 @@
     "last_hold_ms": 2000
   },
   "transfer": {
-    "screenshots": 17,
-    "png_bytes": 2007481,
+    "screenshots": 26,
+    "png_bytes": 3102638,
     "identical": 0,
     "patches": 0,
-    "calls": 6,
-    "sent_bytes": 2676668,
-    "gif_bytes": 415181
+    "calls": 8,
+    "sent_bytes": 4136880,
+    "gif_bytes": 581312
   },
   "mapped": [],
   "summary": {
-    "pass": 6,
+    "pass": 8,
     "fail": 0
   },
   "shots": [
@@ -68,22 +68,38 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
+      "generator": "pysaiyanweboo 2d96ff39471361742dee5c96840afdc254c0787a",
       "overlay": null
     },
     {
-      "label": "📥 put · 📋 ls · 📤 get（そのままの出力）",
+      "label": "📥 put（そのままの出力）",
       "url": "/index.html",
       "viewport": "1280x800",
       "steps": [
         "click label[for='ui-tabs-guide-0']",
-        "🔲 section.ui-card:has(> h3:has-text('📥 保管庫へ入れる'))"
+        "🔲 .ui-accordion > details:has(> summary:has-text('📥 保管庫へ入れる'))"
       ],
       "status": "pass",
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
+      "generator": "pysaiyanweboo 2d96ff39471361742dee5c96840afdc254c0787a",
+      "overlay": null
+    },
+    {
+      "label": "📋 ls · 📤 get（そのままの出力）",
+      "url": "/index.html",
+      "viewport": "1280x800",
+      "steps": [
+        "click label[for='ui-tabs-guide-0']",
+        "click .ui-accordion > details:has(> summary:has-text('📋 一覧・📤 取り出す')) > summary",
+        "🔲 .ui-accordion > details:has(> summary:has-text('📋 一覧・📤 取り出す'))"
+      ],
+      "status": "pass",
+      "errors": [],
+      "allowed": [],
+      "external": [],
+      "generator": "pysaiyanweboo 2d96ff39471361742dee5c96840afdc254c0787a",
       "overlay": null
     },
     {
@@ -92,13 +108,30 @@
       "viewport": "1280x800",
       "steps": [
         "click label[for='ui-tabs-guide-0']",
-        "🔲 section.ui-card:has(> h3:has-text('⚡ 使う分だけ'))"
+        "click .ui-accordion > details:has(> summary:has-text('⚡ 使う分だけ')) > summary",
+        "🔲 .ui-accordion > details:has(> summary:has-text('⚡ 使う分だけ'))"
       ],
       "status": "pass",
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
+      "generator": "pysaiyanweboo 2d96ff39471361742dee5c96840afdc254c0787a",
+      "overlay": null
+    },
+    {
+      "label": "🗑 drop（そのままの出力）",
+      "url": "/index.html",
+      "viewport": "1280x800",
+      "steps": [
+        "click label[for='ui-tabs-guide-0']",
+        "click .ui-accordion > details:has(> summary:has-text('🗑 消す')) > summary",
+        "🔲 .ui-accordion > details:has(> summary:has-text('🗑 消す'))"
+      ],
+      "status": "pass",
+      "errors": [],
+      "allowed": [],
+      "external": [],
+      "generator": "pysaiyanweboo 2d96ff39471361742dee5c96840afdc254c0787a",
       "overlay": null
     },
     {
@@ -113,7 +146,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
+      "generator": "pysaiyanweboo 2d96ff39471361742dee5c96840afdc254c0787a",
       "overlay": null
     },
     {
@@ -128,7 +161,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
+      "generator": "pysaiyanweboo 2d96ff39471361742dee5c96840afdc254c0787a",
       "overlay": null
     },
     {
@@ -142,7 +175,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "pysaiyanweboo e51d868e3cab7ce50572075e5041a44a9f1c4381",
+      "generator": "pysaiyanweboo 2d96ff39471361742dee5c96840afdc254c0787a",
       "overlay": null
     }
   ],
