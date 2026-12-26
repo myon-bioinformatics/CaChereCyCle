@@ -35,32 +35,39 @@ blocks[4]:
                   - [4]: ⚡ 手元,.cache/assets/（gitignore）,sync が書く <id><ext>,いつ消してもよい
           - type: section
             title: ▶️ 実行
-            blocks[5]:
+            blocks[2]:
               - type: text
                 text: 📂 cccc.py だけを置いた空のフォルダで、このリポジトリのアイコン（icon.png）とファビコン（favicon.png）を入れて動かした、そのままの出力です。保管庫は cccc.py の隣の store.jsonl です。
-              - type: card
-                title: 📥 保管庫へ入れる（put）
-                text: 同じ中身なら書き換えず ♻️。既定の上限は 1 MiB（--max-bytes 0 で解除）。GIF デモなど大きいものはファイルのまま残します。
-                blocks[1]{type,text}:
-                  output,"$ python -S cccc.py put icon.png --id CaChereCyCle.icon\n📥 CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py put icon.png --id CaChereCyCle.icon\n♻️ CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py put favicon.png --id CaChereCyCle.favicon\n📥 CaChereCyCle.favicon  image/png  9362 B  e4451516"
-              - type: card
-                title: 📋 一覧・📤 取り出す（ls / get）
-                text: 取り出すときに SHA-256 を確かめます。@ を付けると、その場でサイズ展開します。打ち間違いには候補を出します。 初めて試すときは練習用の画像を使い、原本を手元に残します。まずサイズ指定なしで取り出し、原本と同じバイト列かを確認してください。サイズを変えた画像は原本との一致を調べる対象にはしません。
-                blocks[1]{type,text}:
-                  output,"$ python -S cccc.py ls\n🧊 CaChereCyCle.favicon  image/png  9362 B  e4451516\n🧊 CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py get CaChereCyCle.icon@192 --out icon-192.png\n📤 CaChereCyCle.icon@192 → icon-192.png\n$ python -S cccc.py get CaChereCyCle.favicon@16,32,48 --out favicon.ico\n📤 CaChereCyCle.favicon@16,32,48 → favicon.ico\n$ python -S cccc.py get CaChereCyCle.icom --out x.png\n❌ unknown id 'CaChereCyCle.icom' (did you mean 'CaChereCyCle.icon'?)"
-              - type: card
-                title: ⚡ 使う分だけ手元へそろえる（sync）
-                text: ID@spec か NAME=ID@spec を .cache/assets/ に書きます。2 回目は ✅ で作り直さず、外した分は自分が書いたものだけ 🧹 片付けます。
-                blocks[1]{type,text}:
-                  output,"$ python -S cccc.py sync CaChereCyCle.icon favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✍️ .cache/assets/CaChereCyCle.icon.png\n✍️ .cache/assets/favicon.ico\n✍️ .cache/assets/icon-180.png\n$ python -S cccc.py sync CaChereCyCle.icon favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✅ .cache/assets/CaChereCyCle.icon.png\n✅ .cache/assets/favicon.ico\n✅ .cache/assets/icon-180.png\n$ python -S cccc.py sync favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✅ .cache/assets/favicon.ico\n✅ .cache/assets/icon-180.png\n🧹 .cache/assets/CaChereCyCle.icon.png"
-              - type: card
-                title: 🗑 消す（drop）
-                text: 保管庫から 1 行を消します。
-                blocks[1]{type,text}:
-                  output,"$ python -S cccc.py drop CaChereCyCle.icon\n🗑 CaChereCyCle.icon  image/png  333243 B  384127c4"
+              - type: accordion
+                one: true
+                items[4]:
+                  - text: 📥 保管庫へ入れる（put）
+                    note: 同じ中身なら書き換えず ♻️。既定の上限は 1 MiB（--max-bytes 0 で解除）。GIF デモなど大きいものはファイルのまま残します。
+                    open: true
+                    blocks[1]{type,text}:
+                      output,"$ python -S cccc.py put icon.png --id CaChereCyCle.icon\n📥 CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py put icon.png --id CaChereCyCle.icon\n♻️ CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py put favicon.png --id CaChereCyCle.favicon\n📥 CaChereCyCle.favicon  image/png  9362 B  e4451516"
+                  - text: 📋 一覧・📤 取り出す（ls / get）
+                    note: 取り出すときに SHA-256 を確かめます。@ を付けると、その場でサイズ展開します。打ち間違いには候補を出します。
+                    blocks[2]:
+                      - type: output
+                        text: "$ python -S cccc.py ls\n🧊 CaChereCyCle.favicon  image/png  9362 B  e4451516\n🧊 CaChereCyCle.icon  image/png  333243 B  384127c4\n$ python -S cccc.py get CaChereCyCle.icon@192 --out icon-192.png\n📤 CaChereCyCle.icon@192 → icon-192.png\n$ python -S cccc.py get CaChereCyCle.favicon@16,32,48 --out favicon.ico\n📤 CaChereCyCle.favicon@16,32,48 → favicon.ico\n$ python -S cccc.py get CaChereCyCle.icom --out x.png\n❌ unknown id 'CaChereCyCle.icom' (did you mean 'CaChereCyCle.icon'?)"
+                      - type: checklist
+                        title: 🔰 初めて試すとき
+                        items[3]{text,note}:
+                          練習用の画像を使い、原本を手元に残す,""
+                          まずサイズ指定なしで取り出す,""
+                          原本と同じバイト列かを確認する,サイズを変えた画像は、原本との一致を調べる対象にしません。
+                  - text: ⚡ 使う分だけ手元へそろえる（sync）
+                    note: ID@spec か NAME=ID@spec を .cache/assets/ に書きます。2 回目は ✅ で作り直さず、外した分は自分が書いたものだけ 🧹 片付けます。
+                    blocks[1]{type,text}:
+                      output,"$ python -S cccc.py sync CaChereCyCle.icon favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✍️ .cache/assets/CaChereCyCle.icon.png\n✍️ .cache/assets/favicon.ico\n✍️ .cache/assets/icon-180.png\n$ python -S cccc.py sync CaChereCyCle.icon favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✅ .cache/assets/CaChereCyCle.icon.png\n✅ .cache/assets/favicon.ico\n✅ .cache/assets/icon-180.png\n$ python -S cccc.py sync favicon.ico=CaChereCyCle.favicon@16,32,48 icon-180.png=CaChereCyCle.icon@180:opaque\n✅ .cache/assets/favicon.ico\n✅ .cache/assets/icon-180.png\n🧹 .cache/assets/CaChereCyCle.icon.png"
+                  - text: 🗑 消す（drop）
+                    note: 保管庫から 1 行を消します。
+                    blocks[1]{type,text}:
+                      output,"$ python -S cccc.py drop CaChereCyCle.icon\n🗑 CaChereCyCle.icon  image/png  333243 B  384127c4"
           - type: section
             title: 📐 サイズ展開の仕様
-            blocks[6]:
+            blocks[4]:
               - type: text
                 text: 元は 8 bit・非インターレースの PNG。縮小はブロック平均（透過で重み付け）、拡大は画素の複製なのでドット絵はぼけません。
               - type: table
@@ -72,29 +79,27 @@ blocks[4]:
                   - [2]: "ID@16,32,48",指定サイズをすべて格納した .ico
               - type: text
                 text: 🖼 この利用ガイドのアイコンも、公開のたびに保管庫から展開しています（親の reusable-pages-static.yml の guide_brand。下はその実物）。
-              - type: card
-                title: CaChereCyCle.icon
-                text: 保管したまま（透過）
-                blocks[1]{type,src,alt,width,height}:
-                  image,./icon.png,CaChereCyCle.icon,96,96
-              - type: card
-                title: "CaChereCyCle.icon@180:opaque"
-                text: 180 px・透過を塗る（ホーム画面用）
-                blocks[1]{type,src,alt,width,height}:
-                  image,./icon-180.png,"CaChereCyCle.icon@180:opaque",96,96
-              - type: card
-                title: CaChereCyCle.favicon
-                text: 保管したまま（ファビコン）
-                blocks[1]{type,src,alt,width,height}:
-                  image,./favicon.png,CaChereCyCle.favicon,64,64
+              - type: gallery
+                label: 🖼 保管庫から展開した実物
+                items[3]{title,note,src}:
+                  CaChereCyCle.icon,保管したまま（透過）,./icon.png
+                  "CaChereCyCle.icon@180:opaque",180 px・透過を塗る（ホーム画面用）,./icon-180.png
+                  CaChereCyCle.favicon,保管したまま（ファビコン）,./favicon.png
           - type: section
             title: 🐍 Python / 🟩 Node から呼ぶ
-            blocks[2]{type,text}:
-              output,"import cccc as CCCC\nCCCC.put(\"icon.png\", \"OnTautoLogy.icon\")\nCCCC.get(\"OnTautoLogy.icon\")\nCCCC.sync([\"OnTautoLogy.icon\", \"icon-192.png=OnTautoLogy.icon@192\"], cache=\"_site/brand\")"
-              output,"const { call } = require(\"./vendor/py_launch.cjs\");\ncall(\"cccc.py\", \"sync\", { args: [[\"OnTautoLogy.icon\"]], kwargs: { cache: \"_site/brand\" } });"
+            blocks[1]:
+              - type: tabs
+                id: call
+                tabs[2]:
+                  - label: 🐍 Python
+                    blocks[1]{type,text}:
+                      output,"import cccc as CCCC\nCCCC.put(\"icon.png\", \"OnTautoLogy.icon\")\nCCCC.get(\"OnTautoLogy.icon\")\nCCCC.sync([\"OnTautoLogy.icon\", \"icon-192.png=OnTautoLogy.icon@192\"], cache=\"_site/brand\")"
+                  - label: 🟩 Node
+                    blocks[1]{type,text}:
+                      output,"const { call } = require(\"./vendor/py_launch.cjs\");\ncall(\"cccc.py\", \"sync\", { args: [[\"OnTautoLogy.icon\"]], kwargs: { cache: \"_site/brand\" } });"
           - type: section
             title: 📜 復活の呪文・圧縮・可逆変換
-            blocks[8]:
+            blocks[6]:
               - type: table
                 headers[2]: リポジトリ,責務
                 rows[4]:
@@ -110,18 +115,19 @@ blocks[4]:
                 text: 現行の spell/unspell とCLIは入力全量を保持する。stdin対応はストリーミングを意味しない。CRC-16は誤記検出用で認証ではない。文字数が減ってもUTF-8バイト数や実トークン数の削減は保証しない。TalkCompressの実測で比較する。
               - type: text
                 text: 以下は使用例（既存の実測出力とは別）。
-              - type: card
-                title: 任意文字集合
-                blocks[1]{type,text}:
-                  output,"import cccc as CCCC\nraw = b'ACGT\\n'\ntext = CCCC.spell(raw, 'ACGT', wrap=False)\nassert CCCC.unspell(text, 'ACGT') == raw"
-              - type: card
-                title: DEFLATEしたバイトの符号化
-                blocks[1]{type,text}:
-                  output,"import zlib\nimport cccc as CCCC\nraw = b'ACGT\\n' * 1000\ntext = CCCC.spell(zlib.compress(raw), 4096)\nassert zlib.decompress(CCCC.unspell(text, 4096)) == raw"
-              - type: card
-                title: tarを文字列として共有（圧縮なし）
-                blocks[1]{type,text}:
-                  output,"python cccc.py spell --file data.tar --kinds 4096 > data.spell\npython cccc.py unspell data.spell --kinds 4096 --out restored.tar"
+              - type: accordion
+                one: true
+                items[3]:
+                  - text: 任意文字集合
+                    open: true
+                    blocks[1]{type,text}:
+                      output,"import cccc as CCCC\nraw = b'ACGT\\n'\ntext = CCCC.spell(raw, 'ACGT', wrap=False)\nassert CCCC.unspell(text, 'ACGT') == raw"
+                  - text: DEFLATEしたバイトの符号化
+                    blocks[1]{type,text}:
+                      output,"import zlib\nimport cccc as CCCC\nraw = b'ACGT\\n' * 1000\ntext = CCCC.spell(zlib.compress(raw), 4096)\nassert zlib.decompress(CCCC.unspell(text, 4096)) == raw"
+                  - text: tarを文字列として共有（圧縮なし）
+                    blocks[1]{type,text}:
+                      output,"python cccc.py spell --file data.tar --kinds 4096 > data.spell\npython cccc.py unspell data.spell --kinds 4096 --out restored.tar"
   - type: section
     title: Base64容量
     blocks[2]:
