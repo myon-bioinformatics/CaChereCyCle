@@ -83,7 +83,7 @@ python cccc.py archive get data.tar genome.fasta --out genome.fasta
 ## 🖼 アイコン・ファビコンの概念図
 
 <p align="center">
-  <img src="docs/brand/concept-board.png" alt="アイコン（512）とファビコン（32 / 16）、put → store.jsonl → 参照 → sync の流れ、コマンドとサイズ変換、Python / Node からの使い方" />
+  <img src="docs/brand/concept-board.png" alt="アイコン（512 px）とファビコン（32 / 16 px）、put → store.jsonl → 参照 → sync の流れ、コマンドとサイズ変換、Python / Node からの使い方" />
 </p>
 
 | | 置き場所 | 中身 | 寿命 |
@@ -119,7 +119,7 @@ python cccc.py sync favicon.ico=Ironmate.icon@16,32,48 favicon-16.png=Ironmate.i
 | `ID` | 保管したバイト列そのまま |
 | `ID@192` | 192 px の正方形 PNG（透過を保つ） |
 | `ID@180:opaque` | 透過を左上の色（透明なら白）で塗った PNG（ホーム画面用。iOS は透過を黒にする） |
-| `ID@16,32,48` | その 3 サイズを入れた .ico |
+| `ID@16,32,48` | その 3 サイズ（px）を入れた .ico |
 
 縮小はブロック平均（透過で重み付け）、拡大は画素の複製なので、ドット絵はぼけない。元は 8 bit・非インターレースの PNG。
 
