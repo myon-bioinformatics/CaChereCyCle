@@ -49,11 +49,11 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "cf0a6e748907edd379c3f29111184b4d3941347f",
+      "commit": "7e54e4706820ea51c261e76d0cf33007533d257f",
       "source": "templates/agents/CaChereCyCle.md",
       "destination": "AGENTS.md",
-      "blob_sha": "e8bab10f5bf9578dd181f57f35bdd3ac8666c9ce",
-      "sha256": "4640d80b93cafddf0a5df02effc9db0974134bb26866e887d4f2e31eb66c7cd0"
+      "blob_sha": "90e3532486e346c8eb05b74f255e2e77de9faaa6",
+      "sha256": "12d0b0512cc52b7d0ca29c35dbcdcdffc051789d078b96b16462985c974c7389"
     },
     {
       "repository": "myon-bioinformatics/Ironmate",
