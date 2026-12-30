@@ -636,6 +636,23 @@ class SpellTests(Base):
         with self.assertRaises(ValueError):
             ccr.unspell("ぼぼ💎", 64)
 
+    def test_digits_for_a_qr_code_round_trip_and_refuse_every_wrong_digit(self):
+        # 🔳 7 bytes are 17 digits: a QR code's digit mode takes 10 bits for three, so 98.8% of its room is bytes
+        self.assertEqual((ccr.spell(b"", 10), ccr.spell(b"\0" * 5, 10)), ("65535", "00000000000004364"))
+        for size in (*range(16), 97, 2872):
+            data = os.urandom(size)
+            text = ccr.spell(data, 10)
+            self.assertRegex(text, r"\A[0-9]+\Z")
+            self.assertEqual(len(text), (size + 2) // 7 * 17 + (0, 3, 5, 8, 10, 13, 15)[(size + 2) % 7])
+            self.assertEqual(ccr.unspell(text[:9] + " \n" + text[9:], 10), data)
+        text = ccr.spell(b"one ring", 10)
+        for i, digit in enumerate(text):
+            with self.assertRaisesRegex(ValueError, "じゅもんが ちがいます"):
+                ccr.unspell(text[:i] + str((int(digit) + 1) % 10) + text[i + 1:], 10)
+        for wrong in ("", "0", text[:-1], text + "1", "9" * 17, "１２３", "-1", "6553x", ccr.spell(b"one ring", 64)):
+            with self.assertRaisesRegex(ValueError, "じゅもんが ちがいます"):
+                ccr.unspell(wrong, 10)
+
     def test_spaces_never_count_and_the_spell_of_64_reads_katakana_as_hiragana(self):
         text = ccr.spell(b"Hello, spell!", 64)
         self.assertEqual([len(part) for part in text.splitlines()[0].split(" ")], [5, 7, 5])
