@@ -163,6 +163,16 @@ Python 3.12+（✅ 3.12 は SHA 照合で確認済み ／ 🧪 実装とテス�
 names the deletion phase may remove, and why repeating a successful request
 does not delete current outputs. Real-file tests connect the model to `sync`.
 
+## 🧪 再生成できるテスト入力
+
+`TalkCompress.test-predictive-rows-v1` は既存の [TalkCompress 回帰テスト](https://github.com/myon-bioinformatics/TalkCompress/blob/ff68acd15a91e5004e1770d4f0555097a15f6e52/tests/test_predictive_rows.py) で使う合成整数列の小さな再生成レシピ（JSON 1,050 B）。3,000 行 × 3 列の原TNI1バイト列（18,013 B）を複製保管せず、固定コミット・テストとcodecのblob・周期・変更箇所・期待容量とSHA-256を保持する。生成は既存TalkCompressの`pack_integer_rows`で行い、検証済みの入力のみを必要に応じてローカルのBinaryCacheへ置く。
+
+```sh
+python -S cccc.py get TalkCompress.test-predictive-rows-v1 --out predictive-rows-v1.json
+```
+
+キャッシュ済み入力も毎回独立した期待SHA-256と容量で照合する。試験結果、通過判定、外部音声や個人データは登録しない。元の回帰テストと正式CIは省略しない。
+
 ## 共用ブラウザ資産：Tone.js
 
 Tone.js の合成エンジンと各依存パッケージの所有者・ライセンスを保ったまま、
