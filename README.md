@@ -36,13 +36,10 @@ python cccc.py unspell deck.spell --kinds 4096 --out deck.pptx       # 📜 じ�
 
 ## 圧縮・可逆変換の使い分け
 
-- [QueRyu](https://github.com/myon-bioinformatics/QueRyu): 取得・標準tar・一時DEFLATE圧縮・SHA-256検証
-- [CaChereCyCle (CCCC)](https://github.com/myon-bioinformatics/CaChereCyCle): spell/unspellによる可逆文字符号化・公開資産ストア
-- [TalkCompress](https://github.com/myon-bioinformatics/TalkCompress): 共有文法・変換手順・文字数/UTF-8/実トークン費用の比較
-- [SciSeqInfSuites](https://github.com/myon-bioinformatics/SciSeqInfSuites): DNA/RNA/タンパク質の配列ビット詰め SQS1
+どのリポジトリが何を受け持つかは [QueRyu の一覧](https://github.com/myon-bioinformatics/QueRyu#圧縮可逆変換の使い分け) にあります。
 
 - spell/unspell は任意バイト列の可逆符号化であり、圧縮そのものではない。文字集合は64/128/4096、または重複なし・NFC安定・空白/制御/結合文字なしの2の累乗個（2〜65536）。復元に同じ順序の集合が必要。
-- QueRyu の一時圧縮は zlib → CCCC spell の順。CCCC はバイト列をそのまま復元するため、圧縮済み入力を unspell した後は zlib.decompress 等で元データに戻す。tar化・大容量の一時保管はQueRyuの責務。
+- 圧縮してから文字にする時は zlib → spell の順。spell はバイト列をそのまま復元するため、圧縮済み入力を unspell した後は zlib.decompress 等で元データに戻す。tar は `archive_pack` / `temporary_tar`、大きいデータの一時圧縮は `temporary_compressed` で扱う。
 
 - 16進数字16種類は4ビット/文字、明示した64種類の文字集合は6ビット/文字。自前の8/32/512種類なども3/5/9ビットで使える（1〜16ビット/文字）。標準の16進/Base64フォーマットそのものではなく、既存CRC付きのspell形式。元のバイト列は変換幅にかかわらず同じ。`BinaryCache` はそのままのバイト列を保存し、数値配列のビット詰め・量子化を推定しない。非バイト境界の整数配列はTalkCompressの担当。
 
@@ -79,7 +76,7 @@ python cccc.py archive list data.tar
 python cccc.py archive get data.tar genome.fasta --out genome.fasta
 ```
 
-一時ファイル・取得キャッシュ・ネットワーク・来歴管理はQueRyu。これは移管先APIの追加であり、QueRyuの既存汎用tar実装の削除・固定vendor更新は、呼び出し側の移管とCI確認後に行う。
+取得キャッシュ・ネットワーク・来歴管理はQueRyu。
 
 ## 🖼 アイコン・ファビコンの概念図
 

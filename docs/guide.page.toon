@@ -100,17 +100,13 @@ blocks[4]:
           - type: section
             title: 📜 復活の呪文・圧縮・可逆変換
             blocks[6]:
-              - type: table
-                headers[2]: リポジトリ,責務
-                rows[4]:
-                  - [2]: QueRyu,取得・標準tar・一時DEFLATE圧縮・SHA-256検証
-                  - [2]: CaChereCyCle (CCCC),spell/unspellによる可逆文字符号化・公開資産ストア
-                  - [2]: TalkCompress,共有文法・変換手順・文字数/UTF-8/実トークン費用の比較
-                  - [2]: SciSeqInfSuites,DNA/RNA/タンパク質の配列ビット詰め SQS1
+              - type: links
+                items[1]{label,href}:
+                  🗂 どのリポジトリが何を受け持つか,"https://github.com/myon-bioinformatics/QueRyu#圧縮可逆変換の使い分け"
               - type: text
                 text: spell/unspell は任意バイト列の可逆符号化であり、圧縮そのものではない。文字集合は64/128/4096、または重複なし・NFC安定・空白/制御/結合文字なしの2の累乗個（2〜65536）。復元に同じ順序の集合が必要。
               - type: text
-                text: QueRyu の一時圧縮は zlib → CCCC spell の順。CCCC はバイト列をそのまま復元するため、圧縮済み入力を unspell した後は zlib.decompress 等で元データに戻す。tar化・大容量の一時保管はQueRyuの責務。
+                text: 圧縮してから文字にする時は zlib → spell の順。spell はバイト列をそのまま復元するため、圧縮済み入力を unspell した後は zlib.decompress 等で元データに戻す。tar は archive_pack / temporary_tar、大きいデータの一時圧縮は temporary_compressed で扱う。
               - type: text
                 text: 現行の spell/unspell とCLIは入力全量を保持する。stdin対応はストリーミングを意味しない。CRC-16は誤記検出用で認証ではない。文字数が減ってもUTF-8バイト数や実トークン数の削減は保証しない。TalkCompressの実測で比較する。
               - type: text
