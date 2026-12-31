@@ -408,6 +408,20 @@ class CommittedStoreTests(unittest.TestCase):
         self.assertEqual(len(spec["questions"]), 40)
         self.assertNotIn("mcp-toolcall-lab.route-judgments", ccr._load(ccr.STORE))
 
+    def test_synthetic_predictive_fixture_is_a_pinned_input_recipe(self):
+        ident = "TalkCompress.test-predictive-rows-v1"
+        raw = ccr.get(ident)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "82da9ecda4fb4f13d8737c9941e9abb56b94e5d95607869313a4ab78db299485")
+        recipe = json.loads(raw)
+        self.assertEqual(recipe["schema"], "synthetic-fixture-recipe/1")
+        self.assertEqual(recipe["purpose"], "test-input-only; never a test verdict")
+        self.assertEqual(recipe["expected"]["format"], "TNI1")
+        self.assertLess(len(raw), recipe["expected"]["near"]["bytes"])
+        self.assertEqual(ccr.entry(ident)["mime"], "application/json")
+        with ccr.temporary_cache([ident]) as cache:
+            self.assertEqual((cache / (ident + ".json")).read_bytes(), raw)
+
     def test_every_committed_entry_matches_its_hash_and_every_png_can_be_sized(self):
         lines = ccr.STORE.read_text(encoding="utf-8").splitlines() if ccr.STORE.exists() else []
         self.assertTrue(all(line.strip() for line in lines), "committed store contains a blank line")
