@@ -422,6 +422,20 @@ class CommittedStoreTests(unittest.TestCase):
         with ccr.temporary_cache([ident]) as cache:
             self.assertEqual((cache / (ident + ".json")).read_bytes(), raw)
 
+    def test_synthetic_non_speaking_fixture_is_a_pinned_input_recipe(self):
+        ident = "MAKIMONO.test-tone-speech-v1"
+        raw = ccr.get(ident)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "8ac5fb987957432d7b09d4ad9022f92ff50401a07ad57af4bbf886f014618765")
+        recipe = json.loads(raw)
+        self.assertEqual(recipe["schema"], "synthetic-fixture-recipe/1")
+        self.assertEqual(recipe["purpose"], "test-input-only; never a test verdict")
+        self.assertIs(recipe["input"]["synthetic_non_speaking"], True)
+        self.assertLess(len(raw), recipe["expected"]["bytes"])
+        self.assertEqual(ccr.entry(ident)["mime"], "application/json")
+        with ccr.temporary_cache([ident]) as cache:
+            self.assertEqual((cache / (ident + ".json")).read_bytes(), raw)
+
     def test_every_committed_entry_matches_its_hash_and_every_png_can_be_sized(self):
         lines = ccr.STORE.read_text(encoding="utf-8").splitlines() if ccr.STORE.exists() else []
         self.assertTrue(all(line.strip() for line in lines), "committed store contains a blank line")

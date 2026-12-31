@@ -171,6 +171,12 @@ does not delete current outputs. Real-file tests connect the model to `sync`.
 python -S cccc.py get TalkCompress.test-predictive-rows-v1 --out predictive-rows-v1.json
 ```
 
+`MAKIMONO.test-tone-speech-v1` は既存の [MAKIMONO 非発話テストfixture](https://github.com/myon-bioinformatics/MAKIMONO/blob/515634f168e77504a24cc4148074330c428f3f7a/tests/test_tone_speech_fixture.py) の合成入力レシピ（JSON 1,122 B）。固定fixture・facade・runnerの出典と入力、24 kHz・mono・PCM16・0.7秒・33,644 BのWAV期待SHA-256を保持する。既存テストの一時fixtureとNodeで再生成できる。発話・音源・録音・モデルを保管せず、声質・読み上げの正しさを表すものではない。
+
+```sh
+python -S cccc.py get MAKIMONO.test-tone-speech-v1 --out tone-speech-v1.json
+```
+
 キャッシュ済み入力も毎回独立した期待SHA-256と容量で照合する。試験結果、通過判定、外部音声や個人データは登録しない。元の回帰テストと正式CIは省略しない。
 
 ## 共用ブラウザ資産：Tone.js
