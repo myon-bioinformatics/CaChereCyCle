@@ -21,16 +21,20 @@ One JSONL store for small assets (icons, favicons, diagrams) kept as Base64 — 
 | `64` ひらがな | 6 bit | 19 文字 | 書き写して打ち直す（カタカナで打っても読める） |
 | `128` ＋ を ん・カタカナ・A–Z | 7 bit | 17 文字 | 読み間違えにくい |
 | `4096` ＋ JIS 漢字 | 12 bit | 10 文字 | 貼る（Base64 の半分の文字数） |
-| `10` 数字だけ | 約 3.3 bit | 34 文字 | 🔳 QRコード（数字モードにバイトの 98.8% が入る。住所の `#` の後ろにも置ける） |
+| `10` 数字だけ（旧形式） | 約 3.3 bit | 34 文字 | 🔳 QRコード（数字モードにバイトの 98.8% が入る。住所の `#` の後ろにも置ける） |
+| `"decimal-v2"` 明示版 | 約 3.3 bit + 検査情報 | 41 文字 | `v2:35:` の後に従来 34 桁＋Damm 検査 1 桁 |
 | 自前の文字（2 の累乗個、2〜65536） | log₂ 個 | — | `ACGT`、絵文字、`spell_alphabet(…)` をつないだ・削ったもの |
 
 ```sh
 python cccc.py spell --file deck.pptx --kinds 4096 > deck.spell      # 📜 ファイル → じゅもん（5 7 5 の行）
 python cccc.py spell --spec OnTautoLogy.favicon --alphabet ACGT --one-line
 python cccc.py unspell deck.spell --kinds 4096 --out deck.pptx       # 📜 じゅもん → ファイル
+python cccc.py spell --file deck.pptx --alphabet decimal-v2 > deck-v2.spell
+python cccc.py unspell deck-v2.spell --alphabet decimal-v2 --out deck.pptx
 ```
 
 - 🧾 CRC-16 で確かめる: 64・128 では 1 文字違い・隣どうしの入れ替えは必ず弾き、それ以外の変化は 65,536 回に 1 回すり抜ける。
+- 数字だけの旧形式 `10` は従来どおり出力・読込できる。ただし十進 1 桁の変更でも CRC-16 が偶然一致しうる。`"decimal-v2"` を明示すると `v2:<検査桁込みの桁数>:<旧形式の数字列＋Damm検査桁>` となる。バージョン・厳密な桁数・Damm・旧 CRC を順に照合し、1 桁の置換・挿入・欠落を拒否する。旧形式への自動降格はしない。QR に組み込む側は接頭辞を Byte セグメント、数字列を Numeric セグメントに分けられる。検査は誤記検出であり署名・認証ではない。旧出力・既存利用元の自動移行は行わない。
 - 🤝 64・128・4096 は PySaiyanWeBoo のページの保存（`spell_text`・records.js）と同じ文字・同じ並び: 同じバイトなら同じじゅもん。
 - ⚠️ 圧縮ではない（縮むなら先に deflate）。暗号でも署名でもない。文字数は減っても UTF-8 のバイト数は増える（かな・漢字は 1 文字 3 B）。
 
