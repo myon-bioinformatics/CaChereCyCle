@@ -108,9 +108,20 @@ def _local_rename_sites(source, tree, original, names, scope):
             raise ValueError("scope rename cannot rewrite this binding or annotation")
     lines = original.split("\n")
     # AST columns are UTF-8 byte offsets; tokenizer columns are characters.
-    return {(part.lineno, len(lines[part.lineno - 1].encode("utf-8")
-                              [:part.col_offset].decode("utf-8")))
-            for part in parts if isinstance(part, ast.Name) and part.id in names}
+    # Visit byte offsets in physical order so a long generated line is
+    # encoded once and each UTF-8 prefix segment is decoded at most once.
+    positions = sorted({(part.lineno, part.col_offset) for part in parts
+                        if isinstance(part, ast.Name) and part.id in names})
+    sites = set()
+    previous_line = 0
+    for line, offset in positions:
+        if line != previous_line:
+            encoded = lines[line - 1].encode("utf-8")
+            previous_line, previous_offset, column = line, 0, 0
+        column += len(encoded[previous_offset:offset].decode("utf-8"))
+        sites.add((line, column))
+        previous_offset = offset
+    return sites
 
 
 def _decode_mutation_source(source):
@@ -250,26 +261,31 @@ def _delete_python_statements(source, definitions=None, imports=None):
                 or len(set(names)) != len(names)):
             raise ValueError("expected unique explicit Python " + kind + " names")
     try:
-        compile(source, "<xprobe-deletion-source>", "exec", dont_inherit=True)
         tree = ast.parse(source)
+        compile(tree, "<xprobe-deletion-source>", "exec", dont_inherit=True)
     except SyntaxError as exc:
         raise ValueError("deletion source does not compile") from exc
     try:
         original, encoding = _decode_mutation_source(source)
         lines = list(io.StringIO(original, newline=""))
+        # Index only requested names in one pass, retaining declaration order
+        # for validation and one match per statement even for repeated aliases.
+        definition_sites = {name: [] for name in definitions or ()}
+        import_sites = {name: [] for name in imports or ()}
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                if node.name in definition_sites:
+                    definition_sites[node.name].append(node)
+            elif import_sites and isinstance(node, (ast.Import, ast.ImportFrom)):
+                for name in {alias.asname or alias.name.split(".", 1)[0] for alias in node.names}:
+                    if name in import_sites:
+                        import_sites[name].append(node)
         removed = []
-        for name in definitions or ():
-            matches = [node for node in tree.body
-                       if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-                       and node.name == name]
+        for name, matches in definition_sites.items():
             if len(matches) != 1:
                 raise ValueError("expected one top-level definition: " + name)
             removed.append(matches[0])
-        for name in imports or ():
-            matches = [node for node in tree.body
-                       if isinstance(node, (ast.Import, ast.ImportFrom))
-                       and any((alias.asname or alias.name.split(".", 1)[0]) == name
-                               for alias in node.names)]
+        for name, matches in import_sites.items():
             if (len(matches) != 1 or len(matches[0].names) != 1
                     or (isinstance(matches[0], ast.ImportFrom)
                         and matches[0].level == 0
@@ -289,7 +305,8 @@ def _delete_python_statements(source, definitions=None, imports=None):
                 line = lines[index]
                 lines[index] = line[len(line.rstrip("\r\n")):]
         candidate = "".join(lines).encode(encoding)
-        expected = ast.Module(body=[node for node in tree.body if node not in removed],
+        removed_sites = set(removed)
+        expected = ast.Module(body=[node for node in tree.body if node not in removed_sites],
                               type_ignores=tree.type_ignores)
         candidate_tree = ast.parse(candidate)
         if ast.dump(candidate_tree) != ast.dump(expected):
@@ -298,7 +315,7 @@ def _delete_python_statements(source, definitions=None, imports=None):
         # the module docstring without changing the remaining AST nodes.
         if ast.get_docstring(tree, clean=False) != ast.get_docstring(candidate_tree, clean=False):
             raise ValueError("deletion changes module docstring")
-        compile(candidate, "<xprobe-deletion-candidate>", "exec", dont_inherit=True)
+        compile(candidate_tree, "<xprobe-deletion-candidate>", "exec", dont_inherit=True)
         return candidate
     except SyntaxError as exc:
         raise ValueError("deletion candidate does not compile") from exc
