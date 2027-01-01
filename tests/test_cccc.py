@@ -681,6 +681,75 @@ class SpellTests(Base):
             with self.assertRaisesRegex(ValueError, "じゅもんが ちがいます"):
                 ccr.unspell(wrong, 10)
 
+    def test_explicit_decimal_v2_checks_every_single_digit_without_changing_legacy(self):
+        # The legacy decimal representation has real CRC-16 collisions, not
+        # merely a hypothetical one. Existing explicit legacy reads are kept.
+        original = bytes.fromhex("932c2bc0973e0fe95afff55e6b58803e7ba907b2")
+        changed = bytes.fromhex("932c2bc0973e0fe8a519d469eb58803e7ba907b2")
+        legacy = "414253880028195996568372495334895236097497856717431102"
+        corrupt = "414253880028195996548372495334895236097497856717431102"
+        self.assertEqual(ccr.spell(original, 10), legacy)
+        self.assertEqual(ccr.unspell(legacy, 10), original)
+        self.assertEqual(ccr.unspell(corrupt, 10), changed)
+        self.assertNotEqual(original, changed)
+        mode = "decimal-v2"
+        self.assertEqual(ccr.spell(b"", mode), "v2:6:655354")
+        # Each row and column is bijective, and a state is its own check
+        # digit. Consequently one changed digit cannot return to state zero,
+        # even for an arbitrarily long payload. Count separately detects
+        # insertions and deletions, including removal of just the check digit.
+        table = ccr._DAMM
+        self.assertEqual(len(table), 10)
+        for i, row in enumerate(table):
+            self.assertEqual(set(row), set("0123456789"))
+            self.assertEqual(int(row[i]), 0)
+        for col in zip(*table):
+            self.assertEqual(set(col), set("0123456789"))
+        for state in range(10):
+            for a in range(10):
+                for b in range(10):
+                    if a != b:
+                        self.assertNotEqual(table[int(table[state][a])][b], table[int(table[state][b])][a])
+        raws = [bytes((j * 47 + size * 13) % 256 for j in range(size)) for size in range(34)]
+        raws += [original, changed, bytes(255), bytes(500), bytes(2900)]
+        for raw in raws:
+            old = ccr.spell(raw, 10)
+            text = ccr.spell(raw, mode)
+            prefix, digits = text.rsplit(":", 1)
+            self.assertEqual(prefix, f"v2:{len(digits)}")
+            self.assertEqual(digits[:-1], old)
+            self.assertEqual(ccr.unspell(text, mode), raw)
+            self.assertEqual(ccr.unspell(" \t" + text + "\r\n\u3000", mode), raw)
+            self.assertEqual(ccr.unspell(old, 10), raw)
+            # Exhaust every digit and every possible one-digit replacement
+            # for the small payloads; select boundary/midpoint for large ones.
+            positions = range(len(text)) if len(raw) <= 34 else (0, 1, 2, 3, 4, 5, len(text)//2, len(text)-1)
+            for i in positions:
+                if text[i] in "0123456789":
+                    for digit in "0123456789":
+                        if digit != text[i]:
+                            with self.assertRaisesRegex(ValueError, "^じゅもんが ちがいます$"):
+                                ccr.unspell(text[:i] + digit + text[i+1:], mode)
+                with self.assertRaisesRegex(ValueError, "^じゅもんが ちがいます$"):
+                    ccr.unspell(text[:i] + text[i+1:], mode)
+                for digit in "0123456789":
+                    with self.assertRaisesRegex(ValueError, "^じゅもんが ちがいます$"):
+                        ccr.unspell(text[:i] + digit + text[i:], mode)
+            for wrong in (old, text[:-1], text + "0", text.replace("v2:", "v3:", 1)):
+                with self.assertRaisesRegex(ValueError, "^じゅもんが ちがいます$"):
+                    ccr.unspell(wrong, mode)
+            with self.assertRaisesRegex(ValueError, "^じゅもんが ちがいます$"):
+                ccr.unspell(text, 10)
+        for wrong in ("v2:0:0", "v2:01:0", "v2:1:0", "v2:5:123４５", "v2:6:123456\u2028",
+                      "v2:999999999999999999:123", "v2:6:123 456", None, ""):
+            with self.assertRaisesRegex(ValueError, "^じゅもんが ちがいます$"):
+                ccr.unspell(wrong, mode)
+        code, out, _ = self.cli("spell", "--file", str(self.file("v2.bin", original)), "--alphabet", mode)
+        self.assertEqual((code, out), (0, ccr.spell(original, mode) + "\n"))
+        file = self.file("v2.spell", out.encode())
+        code, _, _ = self.cli("unspell", str(file), "--alphabet", mode, "--out", str(self.dir / "v2-back.bin"))
+        self.assertEqual((code, (self.dir / "v2-back.bin").read_bytes()), (0, original))
+
     def test_spaces_never_count_and_the_spell_of_64_reads_katakana_as_hiragana(self):
         text = ccr.spell(b"Hello, spell!", 64)
         self.assertEqual([len(part) for part in text.splitlines()[0].split(" ")], [5, 7, 5])
